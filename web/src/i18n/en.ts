@@ -148,6 +148,7 @@ export const en = {
   },
   overviewTab: {
     preparation: 'Preparation',
+    details: 'Information',
     noMap: 'Not created yet',
     about: {
       draft: 'Teams cannot register yet.',

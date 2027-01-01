@@ -148,6 +148,7 @@ export const fr: Messages = {
   },
   overviewTab: {
     preparation: 'Préparation',
+    details: 'Informations',
     noMap: 'Pas encore créée',
     about: {
       draft: 'Les équipes ne peuvent pas encore s’inscrire.',

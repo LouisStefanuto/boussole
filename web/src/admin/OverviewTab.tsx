@@ -1,12 +1,12 @@
 import { t } from '../i18n';
 import { ChevronRight } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
+import { Field, Panel } from '../components/layout';
 import { check, db } from './api';
 import type { TabProps } from './EventPage';
 import { StatusSteps } from './StatusSteps';
 
-/** The race itself: its status, how to join it, and what has been prepared. */
+/** The race itself: its status, what has been prepared and how to join it. */
 export function OverviewTab({ data, run }: TabProps) {
   const { event, map, controls, courses, teams } = data;
   const update = (fields: object) => run(async () => check(await db.from('events').update(fields).eq('id', event.id)));
@@ -19,40 +19,34 @@ export function OverviewTab({ data, run }: TabProps) {
   ] as const;
 
   return (
-    <div className="grid max-w-2xl gap-8">
+    <div className="grid max-w-3xl gap-4">
       <StatusSteps status={event.status} onChange={(status) => update({ status })} />
-      <div className="divide-y border-y">
-        <Row label={t.admin.phone}>
-          <Input type="tel" defaultValue={event.contact} onBlur={(e) => e.target.value !== event.contact && update({ contact: e.target.value })} />
-        </Row>
-        <div className="grid gap-1 py-3 text-sm sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4">
-          <span className="font-medium">{t.admin.registrationLink}</span>
-          <a href={invite} className="break-all text-primary underline underline-offset-2">{`${location.origin}/${invite}`}</a>
-        </div>
+      <div className="grid gap-4 @2xl:grid-cols-2">
+        <Panel>
+          <h2 className="text-base">{t.overviewTab.preparation}</h2>
+          <ul className="divide-y">
+            {steps.map(([tab, value]) => (
+              <li key={tab}>
+                <a href={`#/admin/${event.id}/${tab}`} className="flex items-center gap-2 py-2 hover:text-primary">
+                  <span className="flex-1">{t.admin.tabs[tab]}</span>
+                  <span className="text-muted-foreground tabular-nums">{value}</span>
+                  <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel>
+          <h2 className="text-base">{t.overviewTab.details}</h2>
+          <Field label={t.admin.phone}>
+            <Input type="tel" defaultValue={event.contact} onBlur={(e) => e.target.value !== event.contact && update({ contact: e.target.value })} />
+          </Field>
+          <p className="min-w-0 break-all">
+            <span className="font-medium">{t.admin.registrationLink}</span>
+            <a href={invite} className="block py-1 text-primary underline underline-offset-2">{`${location.origin}/${invite}`}</a>
+          </p>
+        </Panel>
       </div>
-      <section className="grid gap-2">
-        <h2>{t.overviewTab.preparation}</h2>
-        <ul className="divide-y border-y">
-          {steps.map(([tab, value]) => (
-            <li key={tab}>
-              <a href={`#/admin/${event.id}/${tab}`} className="flex items-center gap-3 py-3 text-sm hover:bg-muted">
-                <span className="flex-1 font-medium">{t.admin.tabs[tab]}</span>
-                <span className="text-muted-foreground tabular-nums">{value}</span>
-                <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="grid items-center gap-1 py-3 text-sm sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4">
-      <span className="font-medium">{label}</span>
-      {children}
-    </label>
   );
 }
