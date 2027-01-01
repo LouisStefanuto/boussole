@@ -43,7 +43,8 @@ function Join() {
           aria-invalid={missing} aria-describedby={missing ? 'invite-hint' : undefined} autoCapitalize="characters" autoComplete="off" />
         <Button type="submit" variant="accent">{t.landing.join}</Button>
       </form>
-      {missing && <p id="invite-hint" role="alert" className="join-hint">{t.landing.noCode}</p>}
+      {/* Always laid out, so that showing it does not move the rest of the page. */}
+      <p id="invite-hint" role={missing ? 'alert' : undefined} className={missing ? 'join-hint' : 'join-hint invisible'}>{t.landing.noCode}</p>
     </div>
   );
 }
