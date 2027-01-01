@@ -1,8 +1,9 @@
 // Layout building blocks shared by the player and organiser screens.
 import { t } from '../i18n';
+import { LanguagePicker } from './LanguagePicker';
 import logo from '../landing/logo.svg';
 import { cn } from 'cn';
-import { CircleAlert, CircleCheck, House, LoaderCircle } from 'lucide-react';
+import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 
@@ -30,21 +31,18 @@ export function Loading() {
   );
 }
 
-/** The full logo, where the app name is the title. */
-export function Logo() {
+/** The header of the home, sign-in and organiser pages: the logo leads back to the root. */
+export function TopBar({ children }: { children?: ReactNode }) {
   return (
-    <h1>
-      <img src={logo} alt="Boussole" className="h-10" />
-    </h1>
-  );
-}
-
-/** Back to the home page at the root of the site. */
-export function HomeLink() {
-  return (
-    <a href="#" title={t.common.home} aria-label={t.common.home} className="rounded-md p-1.5 text-muted-foreground hover:text-foreground">
-      <House aria-hidden className="size-5" />
-    </a>
+    <header className="flex flex-wrap items-center justify-between gap-3 bg-card px-[clamp(1.25rem,5vw,5rem)] pt-[calc(1rem+env(safe-area-inset-top))] pb-4 print:hidden">
+      <a href="#" title={t.common.home}>
+        <img src={logo} alt="Boussole" className="h-10" />
+      </a>
+      <nav className="flex items-center gap-5 text-[.9375rem] font-medium">
+        {children}
+        <LanguagePicker />
+      </nav>
+    </header>
   );
 }
 

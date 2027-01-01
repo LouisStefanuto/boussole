@@ -10,7 +10,7 @@
 **Orienteering races between friends, with no equipment to buy: phones display
 the map and validate controls with 4-digit codes.**
 
-[**Screenshots**](#screenshots) • [**Getting started**](#getting-started) • [**Docs**](https://louisstefanuto.github.io/boussole/) • [**Dev**](#development)
+[**Getting started**](#getting-started) • [**Docs**](https://louisstefanuto.github.io/boussole/) • [**Dev**](#development)
 
 </div>
 

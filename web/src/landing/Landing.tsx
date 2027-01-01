@@ -1,10 +1,9 @@
-import { useEffect, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LanguagePicker } from '../components/LanguagePicker';
+import { TopBar } from '../components/layout';
 import { language, t } from '../i18n';
 import { ACTIVE } from '../player/Player';
-import logo from './logo.svg';
 import compass from './photos/compass.webp';
 import control from './photos/control.webp';
 import group from './photos/group.webp';
@@ -22,10 +21,32 @@ const PHOTOGRAPHERS = [
   ['Timur Shakerzianov', 'timur_shakerzianov'],
 ];
 
-function join(e: FormEvent<HTMLFormElement>) {
-  e.preventDefault();
-  const code = String(new FormData(e.currentTarget).get('invite')).trim().toUpperCase();
-  location.hash = `#/?invite=${encodeURIComponent(code)}`;
+/** Shown greyed in the empty field: obviously not a real race code. */
+const EXAMPLE_CODE = 'ABC123';
+
+/** The race code form. Submitted without a code, it says where to get one. */
+function Join() {
+  const [missing, setMissing] = useState(false);
+
+  const join = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget).get('invite')).trim().toUpperCase();
+    if (!code || code === EXAMPLE_CODE) return setMissing(true);
+    location.hash = `#/?invite=${encodeURIComponent(code)}`;
+  };
+
+  return (
+    <div className="join-block">
+      <label htmlFor="invite">{t.register.raceCode}</label>
+      <form onSubmit={join} className="join">
+        <Input id="invite" name="invite" placeholder={EXAMPLE_CODE} onChange={() => setMissing(false)}
+          aria-invalid={missing} aria-describedby={missing ? 'invite-hint' : undefined} autoCapitalize="characters" autoComplete="off" />
+        <Button type="submit" variant="accent">{t.landing.join}</Button>
+      </form>
+      {/* Always laid out, so that showing it does not move the rest of the page. */}
+      <p id="invite-hint" role={missing ? 'alert' : undefined} className={missing ? 'join-hint' : 'join-hint invisible'}>{t.landing.noCode}</p>
+    </div>
+  );
 }
 
 /** The three symbols of an orienteering course: start, control, finish. */
@@ -48,13 +69,9 @@ export default function Landing() {
 
   return (
     <div className="landing">
-      <header className="landing-bar">
-        <img src={logo} alt="Boussole" />
-        <nav>
-          <a href="#/admin">{text.organiser}</a>
-          <LanguagePicker />
-        </nav>
-      </header>
+      <TopBar>
+        <a href="#/admin">{text.organiser}</a>
+      </TopBar>
 
       <main>
         <section className="hero">
@@ -67,13 +84,7 @@ export default function Landing() {
                 <a href="#/play">{text.resume}</a>
               </Button>
             ) : (
-              <>
-                <form onSubmit={join} className="join">
-                  <Input name="invite" required aria-label={t.register.raceCode} placeholder={t.register.raceCode} autoCapitalize="characters" autoComplete="off" />
-                  <Button type="submit" variant="accent">{text.join}</Button>
-                </form>
-                <p className="hero-hint">{text.noCode}</p>
-              </>
+              <Join />
             )}
           </div>
           <img className="phone hero-phone" src={screen('phone-race')} alt={text.phoneShot} />

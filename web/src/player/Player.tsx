@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Logo, Field, Hint, Loading, Message, Page, Panel } from '../components/layout';
+import { Field, Hint, Loading, Message, Page, Panel, TopBar } from '../components/layout';
 import { createTeam, findRace, joinTeam, myTeams } from '../lib/player';
 import { allRaces } from '../lib/store';
 import type { Team } from '../lib/types';
@@ -134,49 +134,48 @@ function Register({ invite, onDone, onCancel }: {
   };
 
   return (
-    <Page>
-      <div className="flex items-center justify-between gap-3">
-        <a href="#"><Logo /></a>
-        <LanguagePicker />
-      </div>
-      {race && (
-        <>
-          <div className="flex items-center justify-between gap-3">
-            <h2>{race.name}</h2>
-            <Button type="button" variant="ghost" size="sm" onClick={back}>{t.register.changeRace}</Button>
-          </div>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
-            {([['create', t.register.createTab], ['join', t.register.joinTab]] as const).map(([id, label]) => (
-              <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setError(''); }}
-                className={cn('rounded-lg px-2 py-2 text-sm font-medium', mode === id ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
-                {label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      <Panel>
-        {/* The key stops input from carrying over between forms. */}
-        <form key={race ? mode : 'race'} onSubmit={submit} className="grid gap-4">
-          {!race ? (
-            <Field label={t.register.raceCode}><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
-          ) : mode === 'create' ? (
-            <>
-              <Field label={t.register.teamName}><Input name="name" required maxLength={40} autoComplete="off" /></Field>
-              <Field label={t.register.teammates}><Input name="members" autoComplete="off" /></Field>
-              <Hint>{t.register.onePhone}</Hint>
-            </>
-          ) : (
-            <>
-              <Field label={t.register.teamCode}><Input name="code" required autoCapitalize="characters" autoComplete="off" /></Field>
-              <Hint>{t.register.takeOverHint}</Hint>
-            </>
-          )}
-          {error && <Message>{error}</Message>}
-          <Button type="submit" disabled={busy}>{!race ? t.register.continue : mode === 'create' ? t.register.create : t.register.takeOver}</Button>
-          {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>}
-        </form>
-      </Panel>
-    </Page>
+    <>
+      <TopBar />
+      <Page>
+        {race && (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <h2>{race.name}</h2>
+              <Button type="button" variant="ghost" size="sm" onClick={back}>{t.register.changeRace}</Button>
+            </div>
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+              {([['create', t.register.createTab], ['join', t.register.joinTab]] as const).map(([id, label]) => (
+                <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setError(''); }}
+                  className={cn('rounded-lg px-2 py-2 text-sm font-medium', mode === id ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <Panel>
+          {/* The key stops input from carrying over between forms. */}
+          <form key={race ? mode : 'race'} onSubmit={submit} className="grid gap-4">
+            {!race ? (
+              <Field label={t.register.raceCode}><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
+            ) : mode === 'create' ? (
+              <>
+                <Field label={t.register.teamName}><Input name="name" required maxLength={40} autoComplete="off" /></Field>
+                <Field label={t.register.teammates}><Input name="members" autoComplete="off" /></Field>
+                <Hint>{t.register.onePhone}</Hint>
+              </>
+            ) : (
+              <>
+                <Field label={t.register.teamCode}><Input name="code" required autoCapitalize="characters" autoComplete="off" /></Field>
+                <Hint>{t.register.takeOverHint}</Hint>
+              </>
+            )}
+            {error && <Message>{error}</Message>}
+            <Button type="submit" disabled={busy}>{!race ? t.register.continue : mode === 'create' ? t.register.create : t.register.takeOver}</Button>
+            {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>}
+          </form>
+        </Panel>
+      </Page>
+    </>
   );
 }
