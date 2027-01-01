@@ -1,13 +1,14 @@
 import { t } from '../i18n';
 import { cn } from 'cn';
 import { Check, Download, Trash2, Undo2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Message, Panel } from '../components/layout';
 import { MapView, useObjectUrl } from '../components/MapView';
 import { mmToPx, CourseOverlay } from '../components/CourseOverlay';
 import { toPixel } from '../lib/geo';
+import { addPositions, emptyTraces, fetchSince } from '../lib/positions';
 import { formatDuration, nextControl, timing } from '../lib/race';
 import type { LocalPunch, Position, Punch, Team } from '../lib/types';
 import { check, db, download, fetchAll } from './api';
@@ -25,17 +26,51 @@ export function LiveTab({ data, run }: TabProps) {
   const { map, teams, routes, event, codes } = data;
   const eventId = event.id;
 
-  const load = useCallback(async () => {
+  // Positions pile up during a race: only the new ones are fetched.
+  const traces = useRef(emptyTraces());
+  const loading = useRef<Promise<void> | null>(null);
+  const stale = useRef(false);
+
+  const fetchRace = useCallback(async () => {
     try {
       const ids = (check(await db.from('teams').select('id').eq('event_id', eventId)) as { id: string }[]).map((t) => t.id);
       setPunches(await fetchAll<Punch>((a, b) => db.from('punches').select('*').in('team_id', ids).order('punched_at').order('id').range(a, b)));
-      setPositions(await fetchAll<Position>((a, b) => db.from('positions').select('*').in('team_id', ids).order('recorded_at').order('team_id').range(a, b)));
+      const before = traces.current;
+      const since = fetchSince(before);
+      const rows = await fetchAll<Position>((a, b) => {
+        const query = db.from('positions').select('*').in('team_id', ids);
+        return (since ? query.gte('received_at', since) : query).order('received_at').order('recorded_at').order('team_id').range(a, b);
+      });
+      // Emptied while we were fetching: these rows may have been deleted.
+      if (traces.current === before) {
+        traces.current = addPositions(before, rows);
+        setPositions(traces.current.positions);
+      }
       setNow(Date.now());
       setError('');
     } catch (e) {
       setError((e as Error).message);
     }
   }, [eventId]);
+
+  /** One load at a time; a request made meanwhile triggers one more. */
+  const load = useCallback((): Promise<void> => {
+    stale.current = true;
+    loading.current ??= (async () => {
+      while (stale.current) {
+        stale.current = false;
+        await fetchRace();
+      }
+      loading.current = null;
+    })();
+    return loading.current;
+  }, [fetchRace]);
+
+  /** Forgets the traces, so the next load reads them all again. */
+  const reset = useCallback(() => {
+    traces.current = emptyTraces();
+    setPositions([]);
+  }, []);
 
   useEffect(() => {
     void load();
@@ -49,7 +84,11 @@ export function LiveTab({ data, run }: TabProps) {
     };
     const channel = db.channel(`live-${eventId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'punches' }, soon)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'positions' }, soon)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'positions' }, soon)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'positions' }, () => {
+        reset();
+        soon();
+      })
       .subscribe();
     const timer = setInterval(load, 10_000);
     return () => {
@@ -57,7 +96,7 @@ export function LiveTab({ data, run }: TabProps) {
       clearTimeout(pending);
       void db.removeChannel(channel);
     };
-  }, [eventId, load]);
+  }, [eventId, load, reset]);
 
   const rows = teams.map((team, i) => {
     const route = (team.course_id && routes.get(team.course_id)) || [];
@@ -100,6 +139,7 @@ export function LiveTab({ data, run }: TabProps) {
     if (!confirm(t.liveTab.confirmPurge)) return;
     void run(async () => {
       check(await db.from('positions').delete().in('team_id', teams.map((t) => t.id)));
+      reset();
       await load();
     });
   };

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { addPosition } from './store';
 
-const INTERVAL_MS = 15_000;
+const INTERVAL_MS = 5_000;
 
 export type GpsState = 'off' | 'waiting' | 'ok' | 'denied';
 
