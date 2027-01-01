@@ -1,5 +1,5 @@
-// Symboles de parcours en violet : triangle de départ, cercles numérotés dans
-// l'ordre, double cercle d'arrivée, traits de liaison.
+// Symboles de parcours en violet : triangle de départ, cercles portant le numéro
+// de la borne, double cercle d'arrivée, traits de liaison dans l'ordre.
 import { metersPerPixel } from '../lib/geo';
 import type { Control, MapInfo } from '../lib/types';
 
@@ -26,7 +26,7 @@ export function CourseOverlay({ map, controls }: { map: MapInfo; controls: Contr
         );
       })}
       {controls.map((c, i) => (
-        <ControlSymbol key={c.id} control={c} mm={mm} towards={controls[i + 1]} label={c.kind === 'control' ? String(i) : ''} />
+        <ControlSymbol key={c.id} control={c} mm={mm} towards={controls[i + 1]} label={c.kind === 'control' ? String(c.number) : ''} />
       ))}
     </g>
   );
@@ -68,13 +68,12 @@ export function Definitions({ controls, done }: { controls: Control[]; done?: Se
   return (
     <table className="definitions">
       <thead>
-        <tr><th>N°</th><th>Borne</th><th>Définition</th></tr>
+        <tr><th>Borne</th><th>Définition</th></tr>
       </thead>
       <tbody>
-        {controls.map((c, i) => (
+        {controls.map((c) => (
           <tr key={c.id} className={done?.has(c.id) ? 'done' : ''}>
-            <td>{c.kind === 'start' ? '△' : c.kind === 'finish' ? '◎' : i}</td>
-            <td>{c.number}</td>
+            <td>{c.kind === 'start' ? '△' : c.kind === 'finish' ? '◎' : c.number}</td>
             <td>{c.description}</td>
           </tr>
         ))}

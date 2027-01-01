@@ -149,6 +149,7 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
     { controls: { number: number; control_secrets: { code: string } } }[];
   const codes = route.map((r) => r.controls.control_secrets.code);
   expect(codes).toHaveLength(5);
+  const numbers = route.map((r) => r.controls.number);
 
   // Toute la course se fait sans réseau, application rechargée en route.
   await expect.poll(() => phone.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
@@ -157,15 +158,16 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   await expect(phone.getByText('pas la prochaine')).toBeVisible();
   await enter(phone, codes[0], 'Partir');
   await expect(phone.getByTestId('chrono')).toBeVisible();
-  await expect(phone.getByTestId('next')).toHaveText('Borne 1 sur 3');
+  await expect(phone.getByTestId('order')).toHaveText(`${numbers.slice(1, -1).join(' → ')} → ◎`);
+  await expect(phone.getByTestId('next')).toHaveText(`Borne ${numbers[1]}`);
   const wrong = ['0000', '0001', '0002', '0003', '0004', '0005'].find((c) => !codes.includes(c))!;
   await enter(phone, wrong, 'Valider');
   await expect(phone.getByText('Code incorrect.')).toBeVisible();
   await enter(phone, codes[1], 'Valider');
-  await expect(phone.getByTestId('next')).toHaveText('Borne 2 sur 3');
+  await expect(phone.getByTestId('next')).toHaveText(`Borne ${numbers[2]}`);
 
   await phone.reload();
-  await expect(phone.getByTestId('next')).toHaveText('Borne 2 sur 3');
+  await expect(phone.getByTestId('next')).toHaveText(`Borne ${numbers[2]}`);
   await expect(phone.getByRole('img', { name: /Carte de course/ })).toBeVisible();
   await expect(phone.getByTestId('pending')).toHaveText('2 à envoyer');
   await phone.screenshot({ path: `${shots}/phone-race.png` });
@@ -179,7 +181,7 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   await context.setGeolocation({ latitude: 45.004, longitude: 4.605, accuracy: 5 });
   for (const [i, code] of codes.slice(2).entries()) {
     await enter(phone, code, 'Valider');
-    if (i < 2) await expect(phone.getByTestId('next')).not.toHaveText(`Borne ${i + 2} sur 3`);
+    if (i < 2) await expect(phone.getByTestId('next')).not.toHaveText(`Borne ${numbers[i + 2]}`);
   }
   await expect(phone.getByRole('heading', { name: 'Arrivée !' })).toBeVisible();
   await expect(phone.getByTestId('pending')).toContainText('5 validations à envoyer');

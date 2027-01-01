@@ -94,7 +94,7 @@ export function CoursesTab({ data, run }: TabProps) {
             <ol>
               {middle.map((c, i) => (
                 <li key={c.id} className="route-item">
-                  <span>{i + 1}. {c.number} {c.description}</span>
+                  <span>{c.number} {c.description}</span>
                   <button type="button" className="small" aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                   <button type="button" className="small" aria-label="Descendre" disabled={i === middle.length - 1} onClick={() => move(i, 1)}>↓</button>
                   <button type="button" className="small" aria-label="Retirer" onClick={() => run(() => write(course.id, middle.filter((x) => x.id !== c.id)))}>✕</button>

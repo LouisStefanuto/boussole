@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { CourseOverlay, Definitions } from '../components/CourseOverlay';
 import { MapView, useObjectUrl } from '../components/MapView';
 import { useTracking, useWakeLock } from '../lib/device';
@@ -65,7 +65,6 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
 
   const { startedAt } = timing(controls, punches);
   const next = nextControl(controls, punches)!;
-  const index = controls.indexOf(next);
   const done = new Set(punches.map((p) => p.control_id));
   const pending = punches.filter((p) => !p.synced).length;
   const time = formatDuration(now - startedAt!);
@@ -81,10 +80,19 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
       <header>
         <strong className="chrono" data-testid="chrono">{time}</strong>
         <span data-testid="next">
-          {next.kind === 'finish' ? "Vers l'arrivée" : `Borne ${index} sur ${controls.length - 2}`}
+          {next.kind === 'finish' ? "Vers l'arrivée" : `Borne ${next.number}`}
         </span>
         <button type="button" className="small" onClick={() => setLocked(true)}>🔒 Poche</button>
       </header>
+      <p className="order" data-testid="order">
+        {controls.slice(1, -1).map((c, i) => (
+          <Fragment key={c.id}>
+            {i > 0 && ' → '}
+            <span className={done.has(c.id) ? 'done' : c === next ? 'next' : ''}>{c.number}</span>
+          </Fragment>
+        ))}
+        {' → ◎'}
+      </p>
       {url && (
         <MapView src={url} width={map.width_px} height={map.height_px} focus={controls}>
           <CourseOverlay map={map} controls={controls} />
