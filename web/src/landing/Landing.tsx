@@ -1,10 +1,9 @@
 import { useEffect, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LanguagePicker } from '../components/LanguagePicker';
+import { TopBar } from '../components/layout';
 import { language, t } from '../i18n';
 import { ACTIVE } from '../player/Player';
-import logo from './logo.svg';
 import compass from './photos/compass.webp';
 import control from './photos/control.webp';
 import group from './photos/group.webp';
@@ -48,13 +47,9 @@ export default function Landing() {
 
   return (
     <div className="landing">
-      <header className="landing-bar">
-        <img src={logo} alt="Boussole" />
-        <nav>
-          <a href="#/admin">{text.organiser}</a>
-          <LanguagePicker />
-        </nav>
-      </header>
+      <TopBar>
+        <a href="#/admin">{text.organiser}</a>
+      </TopBar>
 
       <main>
         <section className="hero">

@@ -1,11 +1,10 @@
-import { LanguagePicker } from '../components/LanguagePicker';
 import { serverMessage, t } from '../i18n';
 import { LogOut, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Brand, Field, HomeLink, Loading, Message, Page, Panel } from '../components/layout';
+import { Field, Loading, Message, Page, Panel, TopBar } from '../components/layout';
 import type { RaceEvent } from '../lib/types';
 import { check, db, randomInvite } from './api';
 import { EventPage } from './EventPage';
@@ -42,23 +41,20 @@ export default function Admin({ hash }: { hash: string }) {
   if (state === 'loading') return <Loading />;
   if (state === 'out') {
     return (
-      <Page className="max-w-sm pt-16">
-        <div className="flex items-center justify-between gap-3">
-          <Brand>{t.admin.organiser}</Brand>
-          <div className="flex items-center gap-1">
-            <HomeLink />
-            <LanguagePicker />
-          </div>
-        </div>
-        <Panel>
-          <form onSubmit={login} className="grid gap-4">
-            <Field label={t.admin.email}><Input name="email" type="email" required autoComplete="username" /></Field>
-            <Field label={t.admin.password}><Input name="password" type="password" required autoComplete="current-password" /></Field>
-            {error && <Message>{error}</Message>}
-            <Button type="submit">{t.admin.signIn}</Button>
-          </form>
-        </Panel>
-      </Page>
+      <>
+        <TopBar />
+        <Page className="max-w-sm pt-16">
+          <h1 className="text-center">{t.landing.organiser}</h1>
+          <Panel>
+            <form onSubmit={login} className="grid gap-4">
+              <Field label={t.admin.email}><Input name="email" type="email" required autoComplete="username" /></Field>
+              <Field label={t.admin.password}><Input name="password" type="password" required autoComplete="current-password" /></Field>
+              {error && <Message>{error}</Message>}
+              <Button type="submit">{t.admin.signIn}</Button>
+            </form>
+          </Panel>
+        </Page>
+      </>
     );
   }
   const [, , eventId, tab] = hash.split('/');
@@ -105,38 +101,36 @@ function Events() {
   };
 
   return (
-    <Page wide className="max-w-3xl">
-      <div className="flex items-center justify-between gap-3">
-        <Brand>{t.admin.races}</Brand>
-        <div className="ml-auto flex items-center gap-1">
-          <HomeLink />
-          <LanguagePicker />
-        </div>
+    <>
+      <TopBar>
         <Button type="button" variant="ghost" onClick={() => db.auth.signOut().then(() => location.reload())}>
           <LogOut aria-hidden /> {t.admin.signOut}
         </Button>
-      </div>
-      {error && <Message>{error}</Message>}
-      <ul className="grid gap-2">
-        {events.map((ev) => (
-          <li key={ev.id}>
-            <Panel className="flex-row flex-wrap items-center py-3">
-              <a href={`#/admin/${ev.id}`} className="min-w-0 flex-1 text-base font-semibold text-primary hover:underline">{ev.name}</a>
-              <Badge variant={ev.status === 'running' ? 'default' : 'secondary'}>{t.status[ev.status]}</Badge>
-              <code className="text-muted-foreground">{ev.invite_code}</code>
-              <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> {t.common.delete}</Button>
-            </Panel>
-          </li>
-        ))}
-      </ul>
-      <Panel>
-        <h2>{t.admin.newRace}</h2>
-        <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label={t.admin.name}><Input name="name" required maxLength={80} /></Field>
-          <Field label={t.admin.inviteCode}><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
-          <Button type="submit"><Plus aria-hidden /> {t.admin.createRace}</Button>
-        </form>
-      </Panel>
-    </Page>
+      </TopBar>
+      <Page wide className="max-w-3xl">
+        <h1>{t.admin.races}</h1>
+        {error && <Message>{error}</Message>}
+        <ul className="grid gap-2">
+          {events.map((ev) => (
+            <li key={ev.id}>
+              <Panel className="flex-row flex-wrap items-center py-3">
+                <a href={`#/admin/${ev.id}`} className="min-w-0 flex-1 text-base font-semibold text-primary hover:underline">{ev.name}</a>
+                <Badge variant={ev.status === 'running' ? 'default' : 'secondary'}>{t.status[ev.status]}</Badge>
+                <code className="text-muted-foreground">{ev.invite_code}</code>
+                <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> {t.common.delete}</Button>
+              </Panel>
+            </li>
+          ))}
+        </ul>
+        <Panel>
+          <h2>{t.admin.newRace}</h2>
+          <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <Field label={t.admin.name}><Input name="name" required maxLength={80} /></Field>
+            <Field label={t.admin.inviteCode}><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
+            <Button type="submit"><Plus aria-hidden /> {t.admin.createRace}</Button>
+          </form>
+        </Panel>
+      </Page>
+    </>
   );
 }
