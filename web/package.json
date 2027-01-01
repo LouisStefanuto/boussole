@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
-    "test:db": "./test/db.sh"
+    "test:db": "./test/db.sh",
+    "demo": "node scripts/demo.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

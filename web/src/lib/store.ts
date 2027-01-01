@@ -48,3 +48,7 @@ export const dropPositions = async (sent: Position[]): Promise<void> => {
   for (const p of sent) await tx.store.delete([p.team_id, p.recorded_at]);
   await tx.done;
 };
+
+export const forgetRace = async (teamId: string): Promise<void> => {
+  await (await db).delete('races', teamId);
+};

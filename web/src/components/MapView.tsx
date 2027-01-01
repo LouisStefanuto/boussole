@@ -8,6 +8,8 @@ interface Props {
   height: number;
   children?: ReactNode; // SVG, en pixels de l'image
   onPick?: (x: number, y: number) => void;
+  /** Zone montrée à l'ouverture (bouton ⤢ : toute la carte). */
+  focus?: { x_px: number; y_px: number }[];
 }
 
 interface View {
@@ -16,20 +18,38 @@ interface View {
   y: number;
 }
 
-export function MapView({ src, width, height, children, onPick }: Props) {
+export function MapView({ src, width, height, children, onPick, focus }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ k: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
 
-  const fit = useCallback(() => {
+  /** Centre un rectangle de l'image dans la vue. */
+  const show = useCallback((left: number, top: number, w: number, h: number) => {
     const el = box.current;
     if (!el) return;
-    const k = Math.min(el.clientWidth / width, el.clientHeight / height) || 1;
-    setView({ k, x: (el.clientWidth - width * k) / 2, y: (el.clientHeight - height * k) / 2 });
-  }, [width, height]);
+    const k = Math.min(el.clientWidth / w, el.clientHeight / h) || 1;
+    setView({ k, x: el.clientWidth / 2 - (left + w / 2) * k, y: el.clientHeight / 2 - (top + h / 2) * k });
+  }, []);
 
-  useLayoutEffect(fit, [fit, src]);
+  const fit = useCallback(() => show(0, 0, width, height), [show, width, height]);
+
+  // Une chaîne, pour ne pas recadrer à chaque rendu du chrono.
+  const bounds = focus?.length
+    ? [
+        Math.min(...focus.map((p) => p.x_px)),
+        Math.min(...focus.map((p) => p.y_px)),
+        Math.max(...focus.map((p) => p.x_px)),
+        Math.max(...focus.map((p) => p.y_px)),
+      ].join()
+    : '';
+
+  useLayoutEffect(() => {
+    if (!bounds) return fit();
+    const [x0, y0, x1, y1] = bounds.split(',').map(Number);
+    const margin = width * 0.05;
+    show(x0 - margin, y0 - margin, x1 - x0 + 2 * margin, y1 - y0 + 2 * margin);
+  }, [bounds, fit, show, width, src]);
 
   const local = (clientX: number, clientY: number) => {
     const r = box.current!.getBoundingClientRect();

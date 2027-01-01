@@ -138,7 +138,7 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   await admin.getByLabel('État').selectOption('running');
   await expect(admin.getByLabel('État')).toHaveValue('running');
 
-  await phone.getByRole('button', { name: 'Télécharger la carte et le parcours' }).click();
+  await phone.getByRole('button', { name: /la carte et le parcours/ }).click();
   await phone.getByRole('button', { name: 'Autoriser' }).click();
   await expect(phone.getByTestId('ready')).toHaveText('Prêt ✓');
   await phone.screenshot({ path: `${shots}/phone-ready.png`, fullPage: true });

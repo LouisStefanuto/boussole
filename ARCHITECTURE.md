@@ -73,11 +73,11 @@ boussole/
 ├── tests/          # tests Python (pytest)
 ├── web/            # PWA joueurs et admin (Vite, React, TypeScript)
 ├── supabase/       # migrations SQL et données d'exemple
-├── docs/           # documentation mkdocs, dont l'architecture et le plan
+├── docs/           # documentation mkdocs
 ├── Makefile, pyproject.toml, .pre-commit-config.yaml, .github/
 ```
 
-Du template, on garde la CLI, les tests, pre-commit, le Makefile, la CI et la documentation. On retire `api/` (FastAPI), le Dockerfile et docker-compose : il n'y a pas de serveur à héberger. La CI et pre-commit sont à étendre à `web/`.
+Du template, on garde la CLI, les tests, pre-commit, le Makefile, la CI et la documentation. On retire `api/` (FastAPI), le Dockerfile et docker-compose : il n'y a pas de serveur à héberger.
 
 ## 3. Déroulé
 
@@ -104,201 +104,30 @@ Plusieurs courses coexistent, chacune avec ses cartes, bornes, équipes et résu
 
 ## 4. Schéma de la base
 
-```sql
--- Épreuve
-create table events (
-  id          uuid primary key default gen_random_uuid(),
-  name        text not null,
-  invite_code text not null unique,
-  status      text not null default 'draft'
-              check (status in ('draft', 'open', 'running', 'finished'))
-);
+La référence est la migration [supabase/migrations](supabase/migrations/20270101000000_init.sql).
 
--- Carte : image fixe + géoréférencement (pour placer les positions côté admin)
-create table maps (
-  id         uuid primary key default gen_random_uuid(),
-  event_id   uuid not null references events on delete cascade,
-  image_path text not null,             -- fichier dans Supabase Storage
-  width_px   int  not null,
-  height_px  int  not null,
-  scale      int  not null,             -- 4000 pour 1:4000
-  georef     jsonb not null             -- transformation affine lat/lon -> pixels
-);
+| Table | Contenu |
+|---|---|
+| `events` | Une course : nom, code d'invitation, état (`draft`, `open`, `running`, `finished`), téléphone de l'organisateur |
+| `maps` | Image (bucket privé `maps`), dimensions, échelle, géoréférencement |
+| `controls` | Bornes : numéro, type, position sur la carte, définition, défi, empreinte du code |
+| `control_secrets` | Codes en clair, lisibles par l'admin seul ; un déclencheur calcule l'empreinte |
+| `courses`, `course_controls` | Parcours et ordre des bornes |
+| `teams` | Équipe, coéquipiers, code de reprise, téléphone porteur, parcours attribué |
+| `punches`, `positions` | Validations et positions, envoyées sans doublon possible |
+| `admins` | Comptes organisateurs |
 
--- Bornes
-create table controls (
-  id          uuid primary key default gen_random_uuid(),
-  event_id    uuid not null references events on delete cascade,
-  number      int  not null,            -- numéro affiché sur le terrain
-  kind        text not null default 'control'
-              check (kind in ('start', 'control', 'finish')),
-  x_px        real not null,            -- position sur la carte
-  y_px        real not null,
-  description text,                     -- définition du poste
-  code_hash   text not null,            -- sha256(id || ':' || code)
-  unique (event_id, number)
-);
+**Droits** (RLS, vérifiés par `web/test/db.test.ts`) : une équipe lit son parcours et ses propres données, et n'écrit que des validations de son parcours et ses positions. L'inscription et la reprise passent par les fonctions `create_team` et `join_team`, le classement par `leaderboard` (course terminée). Quand une course est `running`, carte, bornes et parcours sont figés.
 
--- Codes en clair, visibles par l'admin uniquement
-create table control_secrets (
-  control_id uuid primary key references controls on delete cascade,
-  code       text not null check (code ~ '^[0-9]{4}$')
-);
-
-create table courses (
-  id       uuid primary key default gen_random_uuid(),
-  event_id uuid not null references events on delete cascade,
-  name     text not null
-);
-
-create table course_controls (
-  course_id  uuid not null references courses on delete cascade,
-  position   int  not null,             -- ordre de passage, départ = 0
-  control_id uuid not null references controls on delete cascade,
-  primary key (course_id, position)
-);
-
-create table teams (
-  id             uuid primary key default gen_random_uuid(),
-  event_id       uuid not null references events on delete cascade,
-  name           text not null,
-  join_code      text not null unique,
-  members        text[] not null default '{}',
-  device_user_id uuid references auth.users, -- le téléphone porteur
-  course_id      uuid references courses,    -- attribué par l'admin
-  unique (event_id, name)
-);
-
--- Validations. L'id est créé par le téléphone : renvoyer ne duplique pas.
-create table punches (
-  id           uuid primary key,
-  team_id      uuid not null references teams on delete cascade,
-  control_id   uuid not null references controls,
-  code_entered text not null,
-  punched_at   timestamptz not null,    -- horloge du téléphone
-  received_at  timestamptz not null default now(),
-  unique (team_id, control_id)
-);
-
-create table positions (
-  team_id     uuid not null references teams on delete cascade,
-  recorded_at timestamptz not null,
-  lat         double precision not null,
-  lon         double precision not null,
-  accuracy_m  real,
-  primary key (team_id, recorded_at)
-);
-
-create table admins (
-  user_id uuid primary key references auth.users on delete cascade
-);
-
--- Droits -------------------------------------------------------------
-
--- Accès à l'API ; les lignes visibles sont ensuite filtrées par RLS
-grant usage on schema public to authenticated;
-grant select, insert, update, delete on all tables in schema public to authenticated;
-
-create function is_admin() returns boolean
-language sql stable security definer set search_path = public as
-$$ select exists (select 1 from admins where user_id = auth.uid()) $$;
-
-create function my_team() returns setof teams
-language sql stable security definer set search_path = public as
-$$ select * from teams where device_user_id = auth.uid() $$;
-
-alter table events          enable row level security;
-alter table maps            enable row level security;
-alter table controls        enable row level security;
-alter table control_secrets enable row level security;
-alter table courses         enable row level security;
-alter table course_controls enable row level security;
-alter table teams           enable row level security;
-alter table punches         enable row level security;
-alter table positions       enable row level security;
-alter table admins          enable row level security;
-
-create policy admin_all on events          for all using (is_admin());
-create policy admin_all on maps            for all using (is_admin());
-create policy admin_all on controls        for all using (is_admin());
-create policy admin_all on control_secrets for all using (is_admin());
-create policy admin_all on courses         for all using (is_admin());
-create policy admin_all on course_controls for all using (is_admin());
-create policy admin_all on teams           for all using (is_admin());
-create policy admin_all on punches         for all using (is_admin());
-create policy admin_all on positions       for all using (is_admin());
-
-create policy team_read on teams for select
-  using (device_user_id = auth.uid());
-create policy team_read on events for select
-  using (id in (select event_id from my_team()));
-create policy team_read on maps for select
-  using (event_id in (select event_id from my_team()));
-create policy team_read on courses for select
-  using (id in (select course_id from my_team()));
-create policy team_read on course_controls for select
-  using (course_id in (select course_id from my_team()));
-create policy team_read on controls for select
-  using (id in (select control_id from course_controls
-                where course_id in (select course_id from my_team())));
-
-create policy team_read on punches for select
-  using (team_id in (select id from my_team()));
-create policy team_insert on punches for insert
-  with check (team_id in (select id from my_team()));
-create policy team_read on positions for select
-  using (team_id in (select id from my_team()));
-create policy team_insert on positions for insert
-  with check (team_id in (select id from my_team()));
-
--- Inscription --------------------------------------------------------
-
-create function create_team(p_invite text, p_name text, p_members text[])
-returns teams
-language plpgsql security definer set search_path = public as $$
-declare
-  v_event uuid;
-  v_team  teams;
-begin
-  if auth.uid() is null then raise exception 'non authentifié'; end if;
-  select id into v_event from events
-   where invite_code = p_invite and status = 'open';
-  if v_event is null then raise exception 'inscriptions fermées'; end if;
-  insert into teams (event_id, name, members, join_code, device_user_id)
-  values (v_event, p_name, p_members,
-          upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6)),
-          auth.uid())
-  returning * into v_team;
-  return v_team;
-end $$;
-
--- Reprendre une équipe sur un autre téléphone
-create function join_team(p_join_code text)
-returns teams
-language plpgsql security definer set search_path = public as $$
-declare
-  v_team teams;
-begin
-  if auth.uid() is null then raise exception 'non authentifié'; end if;
-  update teams set device_user_id = auth.uid()
-   where join_code = upper(p_join_code)
-  returning * into v_team;
-  if v_team.id is null then raise exception 'code inconnu'; end if;
-  return v_team;
-end $$;
-```
-
-Les temps se calculent à partir de `punches` : heure d'arrivée moins heure de départ, mesurées par le même téléphone.
-
-L'image de carte va dans un bucket Storage privé, lisible par les équipes inscrites et l'admin (règle à ajouter sur `storage.objects`).
+Les temps se calculent à partir de `punches` : arrivée moins départ, mesurés par le même téléphone.
 
 ## 5. Carte et parcours
 
-- **Source** : OpenStreetMap complété par les données IGN (bâti, relief). En campagne, OSM peut être incomplet. Le LiDAR HD de l'IGN couvre la zone (acquis en juin 2022, Licence Ouverte, source à mentionner sur la carte).
-- **Outil** : OpenOrienteering Mapper, géoréférencé, puis export en image.
-- **Norme** : ISSprOM pour le village, ISOM pour la campagne. Une seule carte pour la V1.
+- **Génération** : `boussole map` compose le fond à partir du LiDAR HD de l'IGN (courbes à 5 m, végétation) et d'OpenStreetMap (bâti, chemins, eau), et produit le géoréférencement. Une carte dessinée dans OpenOrienteering Mapper peut aussi être importée, en saisissant 3 points.
+- **Norme** : le rendu reprend les couleurs de la CO sans respecter strictement ISOM ou ISSprOM. Les définitions des postes sont en texte, pas en symboles IOF.
+- **Limites** : la végétation vient des hauteurs mesurées en juin 2022 et les murs ou clôtures absents d'OpenStreetMap manquent. Vérification sur place obligatoire.
 - **Habillage** : triangle de départ, cercles numérotés, double cercle d'arrivée et définitions des postes, dessinés par l'application.
-- **Codes de la CO** : lignes du nord, échelle, équidistance des courbes, symboles de parcours en violet, définitions des postes en symboles IOF.
+- **Codes de la CO** : lignes du nord, échelle, équidistance des courbes, symboles de parcours en violet.
 - **Affichage joueur** : zoom et déplacement au doigt, aucun point GPS, aucune rotation automatique.
 - **Équité** : mêmes bornes pour tous, ordre différent par parcours (boucles permutées).
 - **Repérage** : tester chaque borne sur place, avec son code affiché.
@@ -331,19 +160,13 @@ Dans l'ordre de réalisation :
 7. **Admin** : création des courses (carte, bornes, parcours), équipes, attribution et revue des parcours, correction des validations.
 8. **Répétition** sur place.
 
-La création des courses, des bornes et des parcours se fait dans l'interface admin. Seul le dessin de la carte reste dans OpenOrienteering Mapper.
+La création des courses, des bornes et des parcours se fait dans l'interface admin. Le fond de carte se génère en ligne de commande.
 
-Le détail des tâches est dans [PLAN.md](PLAN.md).
+Le détail et l'avancement sont dans [PLAN.md](PLAN.md). Les défis aux bornes et le classement d'arrivée, d'abord prévus après la V1, sont déjà inclus.
 
 ### Après la V1
 
-| Ordre | Fonction | Ce que ça demande |
-|---|---|---|
-| 1 | Défis aux bornes | Une colonne `challenge text` dans `controls`, affichée à la validation, disponible hors ligne |
-| 2 | Leaderboard d'arrivée | Une vue SQL des temps par équipe, ouverte quand l'épreuve passe à `finished` |
-| 3 | Événements plus riches (bonus, pénalités, photo) | À concevoir : règles de temps et validation par l'admin |
-
-Une application native reste hors périmètre, sauf si le suivi écran éteint devient indispensable.
+Événements plus riches (bonus, pénalités, photo) : règles de temps à concevoir. Une application native reste hors périmètre, sauf si le suivi écran éteint devient indispensable.
 
 ## 8. Risques et vérifications
 

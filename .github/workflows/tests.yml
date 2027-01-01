@@ -34,3 +34,30 @@ jobs:
       #     files: ./coverage.xml
       #     flags: unittests
       #     name: codecov-umbrella
+
+  web:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - run: supabase start
+      - name: Tests des droits et parcours complet
+        working-directory: web
+        run: |
+          eval "$(cd .. && supabase status -o env)"
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env.local
+          npm run test:db
+          npx playwright install --with-deps chromium
+          npm run e2e

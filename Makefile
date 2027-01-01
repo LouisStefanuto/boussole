@@ -54,10 +54,33 @@ clean: ## Delete all compiled Python files
 	find . -type f -name "*.py[co]" -delete
 	find . -type d -name "__pycache__" -delete
 
-.PHONY: docker
-docker: ## Build Docker image and run a container
-	docker build -t boussole:latest .
-	docker run --name my-container -p 8000:8000 boussole:latest
+########## Application web ##########
+
+.PHONY: web-install
+web-install: ## Install web dependencies
+	npm --prefix web ci
+
+.PHONY: db-start
+db-start: ## Start the local Supabase (needs Docker)
+	npx supabase start
+
+.PHONY: dev
+dev: ## Run the web app locally
+	npm --prefix web run dev
+
+.PHONY: map
+map: ## Generate the Le Crestet base map in maps/crestet
+	uv run boussole map --lat 45.0143 --lon 4.6520 --title "Le Crestet" --out maps/crestet
+
+.PHONY: demo
+demo: ## Create a local admin account and a test race
+	npm --prefix web run demo
+
+.PHONY: test-web
+test-web: ## Unit, database and browser tests (needs the local Supabase)
+	npm --prefix web test
+	npm --prefix web run test:db
+	npm --prefix web run e2e
 
 .PHONY: docs
 docs: ## Serve project docs locally

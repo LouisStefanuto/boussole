@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { downloadRace, refresh, sync } from '../lib/player';
 import { timing, tryPunch } from '../lib/race';
-import { loadRace, updateRace, type StoredRace } from '../lib/store';
+import { forgetRace, loadRace, updateRace, type StoredRace } from '../lib/store';
 import { CodeForm, RaceScreen } from './RaceScreen';
 import { Results } from './Results';
 
@@ -11,6 +11,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
   const [race, setRace] = useState<StoredRace | null | undefined>(undefined);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [gone, setGone] = useState(false);
 
   const reload = useCallback(async () => setRace((await loadRace(teamId)) ?? null), [teamId]);
 
@@ -21,6 +22,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
     try {
       const result = await downloadRace(teamId);
       setMessage(result.ready ? '' : result.reason);
+      setGone(!result.ready && Boolean(result.gone));
       await reload();
     } catch {
       setMessage('Pas de réseau : impossible de télécharger pour le moment.');
@@ -41,7 +43,10 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
   const synchronise = useCallback(async () => {
     try {
       await sync();
-      await refresh(teamId);
+      const local = await loadRace(teamId);
+      // Avant le départ, suivre les changements de l'organisateur.
+      if (!local?.punches.length) await downloadRace(teamId).then((r) => setMessage(r.ready ? '' : r.reason));
+      else await refresh(teamId);
     } catch {
       // Hors ligne : on réessaiera.
     }
@@ -102,6 +107,11 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
       )}
       <Checklist downloaded={Boolean(race)} />
       {message && <p className="error" role="alert">{message}</p>}
+      {gone && (
+        <button type="button" className="danger" onClick={() => forgetRace(teamId).then(() => location.reload())}>
+          Retirer cette course du téléphone
+        </button>
+      )}
       <button type="button" className="secondary" onClick={download} disabled={busy}>
         {busy ? 'Téléchargement…' : race ? 'Actualiser la carte et le parcours' : 'Télécharger la carte et le parcours'}
       </button>

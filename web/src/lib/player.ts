@@ -33,12 +33,12 @@ export async function myTeams(): Promise<Team[]> {
 
 export type Download =
   | { ready: true }
-  | { ready: false; reason: string };
+  | { ready: false; reason: string; gone?: boolean };
 
 /** Télécharge carte et parcours, en gardant les validations déjà faites. */
 export async function downloadRace(teamId: string): Promise<Download> {
   const team = check(await supabase.from('teams').select('*').eq('id', teamId).maybeSingle()) as Team | null;
-  if (!team) return { ready: false, reason: "Cette équipe n'est plus sur ce téléphone." };
+  if (!team) return { ready: false, gone: true, reason: "Cette équipe n'est plus sur ce téléphone." };
   if (!team.course_id) return { ready: false, reason: "L'organisateur n'a pas encore attribué de parcours." };
   const event = check(
     await supabase.from('events').select('*').eq('id', team.event_id).single(),
@@ -64,17 +64,32 @@ export async function downloadRace(teamId: string): Promise<Download> {
   if (controls.some((c) => !c.code_hash)) {
     return { ready: false, reason: "Des bornes n'ont pas encore de code." };
   }
-  const mapImage = check(await supabase.storage.from('maps').download(map.image_path)) as Blob;
+  // L'image est lourde : on ne la reprend que si elle a changé.
+  const cached = await store.loadRace(teamId);
+  const mapImage =
+    cached?.bundle.map.image_path === map.image_path
+      ? cached.mapImage
+      : (check(await supabase.storage.from('maps').download(map.image_path)) as Blob);
   const remote = check(await supabase.from('punches').select('*').eq('team_id', teamId)) as never[];
 
   const bundle: Bundle = { team, event, map, courseName: course.name, controls };
-  const previous = await store.loadRace(teamId);
-  await store.saveRace({ bundle, mapImage, punches: mergePunches(previous?.punches ?? [], remote) });
+  await exclusive(async () => {
+    const previous = await store.loadRace(teamId);
+    // Départ pris pendant le téléchargement : le parcours ne change plus.
+    if (previous?.punches.some((p) => !p.synced)) return;
+    await store.saveRace({ bundle, mapImage, punches: mergePunches(previous?.punches ?? [], remote) });
+  });
   return { ready: true };
 }
 
 /** Récupère les corrections de l'admin et l'état de la course. */
-export async function refresh(teamId: string): Promise<void> {
+export function refresh(teamId: string): Promise<void> {
+  // Aucun envoi ne doit marquer une validation « envoyée » entre la lecture du
+  // serveur et la fusion, sinon elle disparaîtrait de l'écran.
+  return exclusive(() => pull(teamId));
+}
+
+async function pull(teamId: string): Promise<void> {
   const race = await store.loadRace(teamId);
   if (!race) return;
   const team = check(await supabase.from('teams').select('id').eq('id', teamId).maybeSingle());
@@ -94,11 +109,18 @@ export async function leaderboard(eventId: string): Promise<LeaderboardRow[]> {
   return check(await supabase.rpc('leaderboard', { p_event: eventId })) as LeaderboardRow[];
 }
 
-let running: Promise<number> | null = null;
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Exécute les échanges avec le serveur l'un après l'autre. */
+function exclusive<T>(task: () => Promise<T>): Promise<T> {
+  const result = queue.then(task, task);
+  queue = result.catch(() => {});
+  return result;
+}
 
 /** Envoie les validations et positions en attente ; un seul envoi à la fois. */
 export function sync(): Promise<number> {
-  running ??= flush(
+  return exclusive(() => flush(
     {
       punches: async () => (await store.allRaces()).flatMap((r) => r.punches),
       markSynced: async (ids) => {
@@ -128,8 +150,5 @@ export function sync(): Promise<number> {
         );
       },
     },
-  ).finally(() => {
-    running = null;
-  });
-  return running;
+  ));
 }

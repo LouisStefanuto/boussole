@@ -28,7 +28,7 @@ export function Player({ hash }: { hash: string }) {
     for (const r of await allRaces()) {
       entries.set(r.bundle.team.id, { id: r.bundle.team.id, label: `${r.bundle.event.name} · ${r.bundle.team.name}` });
     }
-    setTeams([...entries.values()]);
+    if (entries.size) setTeams([...entries.values()]);
     try {
       for (const t of await myTeams()) {
         if (!entries.has(t.id)) entries.set(t.id, { id: t.id, label: t.name });
@@ -36,6 +36,7 @@ export function Player({ hash }: { hash: string }) {
       setTeams([...entries.values()]);
     } catch {
       // Hors ligne : les courses déjà téléchargées suffisent.
+      setTeams([...entries.values()]);
     }
   }, []);
 

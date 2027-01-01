@@ -93,8 +93,8 @@ export function CoursesTab({ data, run }: TabProps) {
             <h3>{course.name} (à vol d'oiseau : {km(route)})</h3>
             <ol>
               {middle.map((c, i) => (
-                <li key={c.id}>
-                  {c.number} {c.description}
+                <li key={c.id} className="route-item">
+                  <span>{i + 1}. {c.number} {c.description}</span>
                   <button type="button" className="small" aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
                   <button type="button" className="small" aria-label="Descendre" disabled={i === middle.length - 1} onClick={() => move(i, 1)}>↓</button>
                   <button type="button" className="small" aria-label="Retirer" onClick={() => run(() => write(course.id, middle.filter((x) => x.id !== c.id)))}>✕</button>

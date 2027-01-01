@@ -22,6 +22,8 @@ button.on { background: #1d5c3a; color: #fff; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 .list { list-style: none; padding: 0; }
 .list.compact button { width: 100%; text-align: left; }
+.route-item { display: flex; align-items: center; gap: .2rem; list-style: none; }
+.route-item span { flex: 1; }
 .badge { background: #e7e1cf; border-radius: 99px; padding: .1rem .6rem; font-size: .8rem; }
 .hint, .status { color: #5f6b62; font-size: .85rem; }
 .error { color: #a3261b; font-weight: 600; }

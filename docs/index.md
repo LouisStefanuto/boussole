@@ -1,40 +1,9 @@
 # boussole
 
-## Install
+Course d'orientation entre amis, avec les téléphones.
 
-Create a virtual environment and install dependencies.
+L'installation, la mise en ligne et la préparation d'une course sont décrites
+dans le [README](https://github.com/LouisStefanuto/boussole#readme).
 
-```console
-uv venv --python 3.13
-source .venv/bin/activate
-uv sync
-```
-
-## Run
-
-We provide a CLI to run key commands:
-
-```console
-uv run boussole --help
-```
-
-## Dev
-
-To contribute, install the dev dependencies :
-
-```console
-uv sync --extra dev
-
-# Dev tools
-uv run pre-commit run --all-files
-uv run pytest
-```
-
-## Documentation
-
-To preview your documentation in real-time while editing, run:
-
-```console
-uv sync --extra docs
-uv run mkdocs serve
-```
+Les outils en ligne de commande sont décrits dans la
+[référence CLI](references/cli_api_reference.md).

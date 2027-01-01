@@ -4,14 +4,14 @@ Référence : [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Deux pistes avancent en parallèle : le **code** (étapes 0 à 6) et le **terrain** (carte et bornes). Une étape est finie quand son critère « Fini quand » est vérifié.
 
+Une case cochée a été vérifiée en local : tests unitaires, tests des droits sur Supabase local et parcours complet dans Chromium. **Rien n'a encore été essayé sur un vrai téléphone ni en ligne.**
+
 ## Étape 0 — Lever les risques sur de vrais téléphones
 
-À faire en premier : le résultat peut remettre en cause la PWA.
+À faire en premier, dès la mise en ligne : le résultat peut remettre en cause la PWA.
 
-- [ ] Générer le squelette avec [cookiecutter-python](https://github.com/LouisStefanuto/cookiecutter-python/) (`cookiecutter gh:LouisStefanuto/cookiecutter-python`, nom `boussole`) dans un dossier temporaire, puis le reporter à la racine en gardant LICENSE.
-- [ ] Retirer `api/`, le Dockerfile et docker-compose ; étendre pre-commit et la CI à `web/`.
-- [ ] Projet Vite + React + TypeScript avec `vite-plugin-pwa` dans `web/`, déployé en HTTPS.
-- [ ] Page d'essai : Wake Lock, GPS toutes les 15 s, journal dans IndexedDB.
+- [x] Squelette [cookiecutter-python](https://github.com/LouisStefanuto/cookiecutter-python/) et PWA dans `web/`.
+- [ ] Déployer en HTTPS (voir le README).
 - [ ] Essai de 45 min dehors sur au moins un iPhone et un Android : mode avion, écran allumé, appli fermée puis rouverte.
 - [ ] Mesurer la consommation de batterie et les trous dans la trace.
 
@@ -19,65 +19,39 @@ Deux pistes avancent en parallèle : le **code** (étapes 0 à 6) et le **terrai
 
 ## Étape 1 — Base de données
 
-- [ ] Projet Supabase, connexions anonymes activées.
-- [ ] Reporter le schéma dans `supabase/migrations/`, qui devient la référence.
-- [ ] Bucket privé pour la carte et règle de lecture sur `storage.objects`.
-- [ ] Publier `punches` et `positions` dans `supabase_realtime`.
-- [ ] Créer le compte admin et l'ajouter à `admins`.
-- [ ] Tests des droits : une équipe ne lit ni les codes en clair, ni les données d'une autre, ni un autre parcours.
-- [ ] Données d'exemple (`supabase/seed.sql`) pour développer avant l'éditeur.
-
-**Fini quand** : la migration s'applique sur une base vide, les tests de droits passent et la course d'exemple se charge.
-
-Les codes réels ne vont pas dans git.
+- [x] Schéma et droits dans `supabase/migrations/`, bucket privé, temps réel.
+- [x] Tests des droits.
+- [x] Course d'exemple (`make demo`).
+- [ ] Projet Supabase en ligne, connexions anonymes activées, compte admin.
 
 ## Étape 2 — Carte
 
-- [ ] Composant de carte : image, zoom, déplacement, sans rotation.
-- [ ] Habillage : départ, cercles numérotés, arrivée, liaisons, définitions des postes.
-- [ ] Géoréférencement : transformation affine à partir de 3 points connus, avec tests.
-- [ ] Carte d'exemple pour développer sans attendre la vraie.
-
-**Fini quand** : un parcours d'exemple est lisible sur un petit écran et un point GPS connu tombe au bon endroit.
+- [x] Composant de carte : zoom, déplacement, sans rotation.
+- [x] Habillage du parcours et définitions.
+- [x] Géoréférencement (3 points ou fichier).
+- [x] Fond de carte du Crestet généré.
+- [ ] Vérifier qu'un point GPS relevé sur place tombe au bon endroit.
 
 ## Étape 3 — Course hors ligne
 
-- [ ] État de course dans IndexedDB : parcours, validations, heure de départ.
-- [ ] Départ, validation dans l'ordre, arrivée.
-- [ ] Saisie du code avec clavier numérique et message clair en cas d'erreur.
-- [ ] Chrono affiché, juste après fermeture et réouverture.
-- [ ] Écran verrouillé « de poche » et Wake Lock.
-- [ ] Tests : mauvais code, mauvais ordre, double validation, reprise.
-
-**Fini quand** : un parcours complet se fait en mode avion, avec une fermeture forcée au milieu.
+- [x] Départ, validation dans l'ordre, arrivée, chrono.
+- [x] Reprise après rechargement, hors ligne.
+- [x] Écran verrouillé « de poche » et Wake Lock.
 
 ## Étape 4 — Inscription et synchronisation
 
-- [ ] Créer une équipe (code d'invitation, nom, coéquipiers) et information sur le suivi GPS.
-- [ ] Reprendre une équipe avec son code.
-- [ ] Écran « Prêt » : installation, GPS, carte et parcours en cache.
-- [ ] File d'attente des validations et positions, envoi par lots, sans doublon.
-- [ ] La course continue si la session expire sans réseau.
-
-**Fini quand** : une course faite hors ligne remonte entièrement au retour du réseau, sans doublon.
+- [x] Créer ou reprendre une équipe, écran « Prêt ».
+- [x] File d'attente, envoi sans doublon au retour du réseau.
+- [x] Le téléphone suit seul les changements de l'organisateur avant le départ.
+- [ ] Course plus longue qu'une heure sans réseau (expiration de la session).
 
 ## Étape 5 — Admin et suivi en direct
 
-- [ ] Connexion admin sur `/admin`.
-- [ ] Créer, lister et supprimer une course, avec confirmation avant suppression.
-- [ ] Importer la carte et la géoréférencer en 3 clics.
-- [ ] Éditeur de bornes sur la carte : placer, déplacer, décrire, fixer le code et calculer son empreinte.
-- [ ] Éditeur de parcours : ordonner les bornes, afficher la longueur.
-- [ ] Bloquer la modification d'une course en cours.
-- [ ] Choix de la course active sur le téléphone, données locales séparées par course.
-- [ ] Vue imprimable des affiches de borne (numéro et code).
-- [ ] Liste des équipes, attribution des parcours.
-- [ ] Revue des parcours sur la carte, avec longueur de chacun.
-- [ ] Carte en direct : dernière position, ancienneté, trace, avancement, temps.
-- [ ] Ajouter ou corriger une validation.
-- [ ] Changer le statut de l'épreuve ; supprimer les positions après l'épreuve.
-
-**Fini quand** : une course de test est créée de bout en bout dans l'interface, et deux téléphones y sont suivis en direct.
+- [x] Créer et supprimer une course, carte, bornes, parcours, variantes, affiches.
+- [x] Équipes et répartition des parcours.
+- [x] Direct : position, trace, avancement, corrections, export CSV.
+- [x] Défis aux bornes et classement d'arrivée.
+- [ ] Suivre deux vrais téléphones en même temps.
 
 ## Étape 6 — Répétition et jour J
 
@@ -92,17 +66,9 @@ Les codes réels ne vont pas dans git.
 | Tâche | Nécessaire pour |
 |---|---|
 | Fixer la date et le nombre d'équipes | Tout le reste |
-| Vérifier les données disponibles (OSM, IGN, LiDAR HD) | Carte |
-| Dessiner la carte dans OpenOrienteering Mapper | Répétition |
+| ~~Vérifier les données disponibles (OSM, IGN, LiDAR HD)~~ fait | Carte |
+| ~~Générer le fond de carte~~ fait (`make map`) ; le vérifier et le compléter sur place | Répétition |
 | Choisir les bornes et composer des parcours équivalents | Répétition |
 | Corriger la carte et vérifier les accès sur place | Répétition |
 | Imprimer les affiches de borne (numéro et code) | Répétition |
 | Prévoir des cartes papier de secours | Jour J |
-
-## Ordre et dépendances
-
-```
-0 ─▶ 1 ─▶ 3 ─▶ 4 ─▶ 5 ─▶ 6
-     └──▶ 2 ──┘          ▲
-terrain ─────────────────┘
-```

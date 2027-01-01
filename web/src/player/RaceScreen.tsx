@@ -86,7 +86,7 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
         <button type="button" className="small" onClick={() => setLocked(true)}>🔒 Poche</button>
       </header>
       {url && (
-        <MapView src={url} width={map.width_px} height={map.height_px}>
+        <MapView src={url} width={map.width_px} height={map.height_px} focus={controls}>
           <CourseOverlay map={map} controls={controls} />
         </MapView>
       )}

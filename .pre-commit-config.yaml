@@ -15,6 +15,7 @@ repos:
   rev: v6.0.0
   hooks:
     - id: check-added-large-files
+      exclude: ^web/package-lock\.json$
     - id: check-ast
     - id: fix-byte-order-marker
     - id: check-case-conflict
@@ -35,7 +36,7 @@ repos:
     - id: end-of-file-fixer
       exclude: ^docs/
     - id: pretty-format-json
-      exclude: ^notebooks/
+      exclude: ^(notebooks|web)/
       args: ['--autofix', '--indent', '4']
     - id: trailing-whitespace
       exclude: ^docs/
