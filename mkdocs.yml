@@ -108,9 +108,16 @@ markdown_extensions:
   - pymdownx.tabbed:
       alternate_style: true
   - sane_lists
+  - tables
+  - pymdownx.snippets:
+      check_paths: true
 
 nav:
   - Introduction: index.md
+  - Tutorial:
+    - Local setup: local.md
+    - Deployment: deployment.md
+    - Your first race: race.md
   - References:
     - CLI reference: references/cli_api_reference.md
     - API reference: reference/  # note that reference is a folder created by mkdocstrings
