@@ -7,6 +7,7 @@ export const en = {
   common: {
     loading: 'Loading…',
     language: 'Language',
+    home: 'Home page',
     cancel: 'Cancel',
     save: 'Save',
     delete: 'Delete',
