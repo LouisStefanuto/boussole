@@ -19,7 +19,10 @@ export function Results({ race, switcher, onSync }: {
   const pending = race.punches.filter((p) => !p.synced).length;
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
 
-  useEffect(onSync, [onSync]);
+  // Braces matter: a returned promise would be run as a cleanup and crash.
+  useEffect(() => {
+    onSync();
+  }, [onSync]);
   useEffect(() => {
     if (event.status === 'finished') leaderboard(event.id).then(setRows, () => {});
   }, [event.id, event.status]);
