@@ -1,4 +1,4 @@
-import { useEffect, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { TopBar } from '../components/layout';
@@ -21,10 +21,31 @@ const PHOTOGRAPHERS = [
   ['Timur Shakerzianov', 'timur_shakerzianov'],
 ];
 
-function join(e: FormEvent<HTMLFormElement>) {
-  e.preventDefault();
-  const code = String(new FormData(e.currentTarget).get('invite')).trim().toUpperCase();
-  location.hash = `#/?invite=${encodeURIComponent(code)}`;
+/** Shown greyed in the empty field: obviously not a real race code. */
+const EXAMPLE_CODE = 'ABC123';
+
+/** The race code form. Without a code, the hint under it stands out instead. */
+function Join() {
+  const [missing, setMissing] = useState(false);
+
+  const join = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget).get('invite')).trim().toUpperCase();
+    if (!code || code === EXAMPLE_CODE) return setMissing(true);
+    location.hash = `#/?invite=${encodeURIComponent(code)}`;
+  };
+
+  return (
+    <div className="join-block">
+      <label htmlFor="invite">{t.register.raceCode}</label>
+      <form onSubmit={join} className="join">
+        <Input id="invite" name="invite" placeholder={EXAMPLE_CODE} onChange={() => setMissing(false)}
+          aria-invalid={missing} aria-describedby="invite-hint" autoCapitalize="characters" autoComplete="off" />
+        <Button type="submit" variant="accent">{t.landing.join}</Button>
+      </form>
+      <p id="invite-hint" role={missing ? 'alert' : undefined} className={missing ? 'hero-hint missing' : 'hero-hint'}>{t.landing.noCode}</p>
+    </div>
+  );
 }
 
 /** The three symbols of an orienteering course: start, control, finish. */
@@ -62,13 +83,7 @@ export default function Landing() {
                 <a href="#/play">{text.resume}</a>
               </Button>
             ) : (
-              <>
-                <form onSubmit={join} className="join">
-                  <Input name="invite" required aria-label={t.register.raceCode} placeholder={t.register.raceCode} autoCapitalize="characters" autoComplete="off" />
-                  <Button type="submit" variant="accent">{text.join}</Button>
-                </form>
-                <p className="hero-hint">{text.noCode}</p>
-              </>
+              <Join />
             )}
           </div>
           <img className="phone hero-phone" src={screen('phone-race')} alt={text.phoneShot} />

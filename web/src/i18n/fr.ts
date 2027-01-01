@@ -35,7 +35,7 @@ export const fr: Messages = {
     lead: 'Une vraie course d’orientation près de chez vous, sans boîtiers ni puces électroniques.',
     join: 'Rejoindre',
     resume: 'Reprendre ma course',
-    noCode: 'Pas de code ? Demandez-le à la personne qui organise.',
+    noCode: 'Votre code vous est donné par la personne qui organise la course.',
     stepsTitle: 'Une course en trois étapes',
     steps: [
       { title: 'Tracez le parcours', text: 'Choisissez un terrain, générez la carte, placez les balises d’un clic et imprimez une affiche pour chacune.' },

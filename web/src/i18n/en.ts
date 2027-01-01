@@ -35,7 +35,7 @@ export const en = {
     lead: 'A real orienteering race near home, with no control units or electronic chips.',
     join: 'Join',
     resume: 'Resume my race',
-    noCode: 'No code yet? Ask whoever organises the race.',
+    noCode: 'You get your code from whoever organises the race.',
     stepsTitle: 'A race in three steps',
     steps: [
       { title: 'Draw the course', text: 'Pick an area, generate the map, click to place the controls and print one poster for each.' },
