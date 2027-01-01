@@ -32,7 +32,7 @@ export const en = {
   landing: {
     organiser: 'Organiser sign-in',
     title: 'Orienteering with friends, on your phones',
-    lead: 'The map is on your screen and each control is validated with a 4-digit code. No equipment to buy.',
+    lead: 'A real orienteering race near home, with no control units or electronic chips.',
     join: 'Join',
     resume: 'Resume my race',
     noCode: 'No code yet? Ask whoever organises the race.',

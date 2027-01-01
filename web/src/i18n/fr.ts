@@ -32,7 +32,7 @@ export const fr: Messages = {
   landing: {
     organiser: 'Espace organisation',
     title: 'La course d’orientation entre amis, sur vos téléphones',
-    lead: 'La carte s’affiche à l’écran et chaque balise se valide avec un code à 4 chiffres. Aucun matériel à acheter.',
+    lead: 'Une vraie course d’orientation près de chez vous, sans boîtiers ni puces électroniques.',
     join: 'Rejoindre',
     resume: 'Reprendre ma course',
     noCode: 'Pas de code ? Demandez-le à la personne qui organise.',
