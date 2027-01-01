@@ -146,7 +146,17 @@ export const fr: Messages = {
     registrationLink: 'Lien d’inscription',
     tabs: { overview: 'Vue d’ensemble', map: 'Carte', controls: 'Balises', courses: 'Parcours', teams: 'Équipes', live: 'Direct', posters: 'Affiches' },
   },
-  overviewTab: { preparation: 'Préparation', noMap: 'Pas encore créée' },
+  overviewTab: {
+    preparation: 'Préparation',
+    noMap: 'Pas encore créée',
+    about: {
+      draft: 'Les équipes ne peuvent pas encore s’inscrire.',
+      open: 'Les équipes peuvent s’inscrire avec le lien ci-dessous.',
+      running: 'La carte, les balises et les parcours sont figés. Les retardataires peuvent encore s’inscrire.',
+      finished: 'Les inscriptions sont fermées et les équipes voient le classement.',
+    },
+    advance: { open: 'Ouvrir les inscriptions', running: 'Lancer la course', finished: 'Terminer la course' },
+  },
   mapTab: {
     unreadableImage: 'Ce fichier n’est pas une image lisible (PNG ou JPEG).',
     invalidMeta: 'Fichier de géoréférencement invalide.',

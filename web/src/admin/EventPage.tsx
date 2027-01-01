@@ -9,6 +9,7 @@ import { LiveTab } from './LiveTab';
 import { MapTab } from './MapTab';
 import { OverviewTab } from './OverviewTab';
 import { PostersTab } from './PostersTab';
+import { STATUS_COLORS } from './status';
 import { TeamsTab } from './TeamsTab';
 
 export interface TabProps {
@@ -40,7 +41,10 @@ export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
           <SidebarLink href="#/admin" icon={ArrowLeft}>{t.admin.allRaces}</SidebarLink>
           <div className="px-2.5">
             <p className="text-sm font-semibold break-words">{data.event.name}</p>
-            <p className="text-xs text-muted-foreground">{t.status[data.event.status]}</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span aria-hidden className="size-2 rounded-full" style={{ background: STATUS_COLORS[data.event.status] }} />
+              {t.status[data.event.status]}
+            </p>
           </div>
           <nav className="flex gap-0.5 overflow-x-auto md:flex-col md:overflow-visible">
             {(Object.keys(TABS) as (keyof typeof TABS)[]).map((id) => (

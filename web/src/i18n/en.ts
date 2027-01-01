@@ -146,7 +146,17 @@ export const en = {
     registrationLink: 'Registration link',
     tabs: { overview: 'Overview', map: 'Map', controls: 'Controls', courses: 'Courses', teams: 'Teams', live: 'Live', posters: 'Posters' },
   },
-  overviewTab: { preparation: 'Preparation', noMap: 'Not created yet' },
+  overviewTab: {
+    preparation: 'Preparation',
+    noMap: 'Not created yet',
+    about: {
+      draft: 'Teams cannot register yet.',
+      open: 'Teams can register with the link below.',
+      running: 'The map, controls and courses are frozen. Late teams can still register.',
+      finished: 'Registration is closed and teams can see the leaderboard.',
+    } as Record<Status, string>,
+    advance: { open: 'Open registration', running: 'Start the race', finished: 'Finish the race' },
+  },
   mapTab: {
     unreadableImage: 'This file is not a readable image (PNG or JPEG).',
     invalidMeta: 'Invalid georeferencing file.',

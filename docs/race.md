@@ -14,13 +14,13 @@ Open `/#/admin` on your site and sign in with your organiser account.
    courses* to get variants with the same controls in another order.
 5. **Posters**: in the *Posters* tab, print one poster per control and place them
    on site. Check each spot: the generated map can be wrong or out of date.
-6. **Open registration**: in the *Overview* tab, set *Status* to *Registration
-   open* and share the registration link.
+6. **Open registration**: in the *Overview* tab, click *Open registration* and
+   share the registration link.
 7. **Assign courses**: once the teams have registered, go to *Teams* and click *Assign
    courses*.
-8. **Race day**: set the status to *Race in progress*. The map and the
-   courses are now frozen. Follow the teams in the *Live* tab, and set the
-   status to *Finished* at the end.
+8. **Race day**: in the *Overview* tab, click *Start the race*. The map and the
+   courses are now frozen. Follow the teams in the *Live* tab, and click
+   *Finish the race* at the end.
 
 ## What to tell the teams
 

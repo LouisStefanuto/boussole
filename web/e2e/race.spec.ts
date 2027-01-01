@@ -103,6 +103,14 @@ async function openTab(page: Page, name: string) {
   await page.getByRole('navigation').getByRole('link', { name }).click();
 }
 
+/** Picks a step of the race in the overview. */
+async function setStatus(page: Page, name: string) {
+  await openTab(page, 'Overview');
+  const step = page.getByRole('list', { name: 'Status' }).getByRole('button', { name });
+  await step.click();
+  await expect(step).toHaveAttribute('aria-current', 'step');
+}
+
 async function enter(page: Page, code: string, button: 'Start' | 'Validate') {
   await page.getByPlaceholder('0000').fill(code);
   await page.getByRole('button', { name: button, exact: true }).click();
@@ -184,9 +192,7 @@ test('from creating the race to the results, going offline on the way', async ({
 
   await openTab(admin, 'Posters');
   await expect(admin.locator('.poster')).toHaveCount(5);
-  await openTab(admin, 'Overview');
-  await admin.getByLabel('Status').selectOption('open');
-  await expect(admin.getByLabel('Status')).toHaveValue('open');
+  await setStatus(admin, 'Registration open');
 
   // The team's phone carrier registers on their phone.
   const context = await browser.newContext({
@@ -208,9 +214,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await openTab(admin, 'Teams');
   await admin.getByRole('button', { name: 'Assign courses' }).click();
   await expect(admin.getByLabel('Course of The Foxes')).not.toHaveValue('');
-  await openTab(admin, 'Overview');
-  await admin.getByLabel('Status').selectOption('running');
-  await expect(admin.getByLabel('Status')).toHaveValue('running');
+  await setStatus(admin, 'Race in progress');
 
   await phone.getByRole('button', { name: /the map and course/ }).click();
   await phone.getByRole('button', { name: 'Allow' }).click();
@@ -279,9 +283,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await row.getByRole('button', { name: 'Validate next' }).click();
   await expect(row).toContainText('5/5');
 
-  await openTab(admin, 'Overview');
-  await admin.getByLabel('Status').selectOption('finished');
-  await expect(admin.getByLabel('Status')).toHaveValue('finished');
+  await setStatus(admin, 'Finished');
   await phone.reload();
   await expect(phone.getByRole('heading', { name: 'Leaderboard' })).toBeVisible({ timeout: 30_000 });
 

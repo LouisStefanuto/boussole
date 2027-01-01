@@ -2,9 +2,9 @@ import { t } from '../i18n';
 import { ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { check, db } from './api';
 import type { TabProps } from './EventPage';
+import { StatusSteps } from './StatusSteps';
 
 /** The race itself: its status, how to join it, and what has been prepared. */
 export function OverviewTab({ data, run }: TabProps) {
@@ -20,12 +20,8 @@ export function OverviewTab({ data, run }: TabProps) {
 
   return (
     <div className="grid max-w-2xl gap-8">
+      <StatusSteps status={event.status} onChange={(status) => update({ status })} />
       <div className="divide-y border-y">
-        <Row label={t.admin.status}>
-          <NativeSelect value={event.status} onChange={(e) => update({ status: e.target.value })}>
-            {Object.entries(t.status).map(([value, label]) => <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>)}
-          </NativeSelect>
-        </Row>
         <Row label={t.admin.phone}>
           <Input type="tel" defaultValue={event.contact} onBlur={(e) => e.target.value !== event.contact && update({ contact: e.target.value })} />
         </Row>
