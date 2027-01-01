@@ -1,4 +1,5 @@
 // Area selection: search for a place, then two corners on the IGN map.
+import { t } from '../../i18n';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Search } from 'lucide-react';
@@ -53,7 +54,7 @@ export function AreaPicker({ initial, points, onChange }: {
     points.forEach((p, i) => {
       L.marker([p.lat, p.lon], {
         draggable: true,
-        title: `Corner ${i + 1}`,
+        title: t.generator.corner(i + 1),
         icon: L.divIcon({ className: 'corner', iconSize: [20, 20] }),
       })
         .on('dragend', (e) => {
@@ -74,7 +75,7 @@ export function AreaPicker({ initial, points, onChange }: {
   const search = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const query = String(new FormData(e.currentTarget).get('place')).trim();
-    if (query.length < 3) return setMessage('Enter at least 3 characters.');
+    if (query.length < 3) return setMessage(t.generator.minCharacters);
     setMessage('');
     try {
       const response = await fetch(`${SEARCH}?${new URLSearchParams({ q: query, limit: '5' })}`);
@@ -86,9 +87,9 @@ export function AreaPicker({ initial, points, onChange }: {
         lon: f.geometry.coordinates[0],
         lat: f.geometry.coordinates[1],
       })));
-      if (!features.length) setMessage('No place found.');
+      if (!features.length) setMessage(t.generator.noPlace);
     } catch {
-      setMessage('Search is not responding.');
+      setMessage(t.generator.searchDown);
     }
   };
 
@@ -100,8 +101,8 @@ export function AreaPicker({ initial, points, onChange }: {
   return (
     <div className="grid gap-2">
       <form onSubmit={search} className="flex gap-2">
-        <Input name="place" aria-label="Place" placeholder="Town, locality or address" autoComplete="off" />
-        <Button type="submit" variant="secondary"><Search aria-hidden /> Search</Button>
+        <Input name="place" aria-label={t.generator.place} placeholder={t.generator.placeholder} autoComplete="off" />
+        <Button type="submit" variant="secondary"><Search aria-hidden /> {t.generator.search}</Button>
       </form>
       {message && <p className="text-sm text-muted-foreground">{message}</p>}
       {places.length > 0 && (

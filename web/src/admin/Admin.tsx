@@ -1,3 +1,5 @@
+import { LanguagePicker } from '../components/LanguagePicker';
+import { serverMessage, t } from '../i18n';
 import { LogOut, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +9,6 @@ import { Brand, Field, Loading, Message, Page, Panel } from '../components/layou
 import type { RaceEvent } from '../lib/types';
 import { check, db, randomInvite } from './api';
 import { EventPage } from './EventPage';
-import { STATUS } from './status';
 
 export default function Admin({ hash }: { hash: string }) {
   const [state, setState] = useState<'loading' | 'out' | 'in'>('loading');
@@ -18,7 +19,7 @@ export default function Admin({ hash }: { hash: string }) {
     if (!data.session) return setState('out');
     const { data: admin, error } = await db.rpc('is_admin');
     if (error) setError(error.message);
-    else if (!admin) setError('This account is not an administrator.');
+    else if (!admin) setError(t.admin.notAdmin);
     setState(admin ? 'in' : 'out');
   }, []);
 
@@ -34,7 +35,7 @@ export default function Admin({ hash }: { hash: string }) {
       email: String(form.get('email')),
       password: String(form.get('password')),
     });
-    if (error) setError(error.message);
+    if (error) setError(serverMessage(error.message));
     else await verify();
   };
 
@@ -42,13 +43,16 @@ export default function Admin({ hash }: { hash: string }) {
   if (state === 'out') {
     return (
       <Page className="max-w-sm pt-16">
-        <Brand>Organiser</Brand>
+        <div className="flex items-center justify-between gap-3">
+          <Brand>{t.admin.organiser}</Brand>
+          <LanguagePicker />
+        </div>
         <Panel>
           <form onSubmit={login} className="grid gap-4">
-            <Field label="Email"><Input name="email" type="email" required autoComplete="username" /></Field>
-            <Field label="Password"><Input name="password" type="password" required autoComplete="current-password" /></Field>
+            <Field label={t.admin.email}><Input name="email" type="email" required autoComplete="username" /></Field>
+            <Field label={t.admin.password}><Input name="password" type="password" required autoComplete="current-password" /></Field>
             {error && <Message>{error}</Message>}
-            <Button type="submit">Sign in</Button>
+            <Button type="submit">{t.admin.signIn}</Button>
           </form>
         </Panel>
       </Page>
@@ -86,7 +90,7 @@ function Events() {
   };
 
   const remove = async (event: RaceEvent) => {
-    if (!confirm(`Delete "${event.name}" with its teams and results? This cannot be undone.`)) return;
+    if (!confirm(t.admin.confirmDeleteRace(event.name))) return;
     try {
       const files = check(await db.storage.from('maps').list(event.id)) ?? [];
       if (files.length) check(await db.storage.from('maps').remove(files.map((f) => `${event.id}/${f.name}`)));
@@ -100,9 +104,10 @@ function Events() {
   return (
     <Page wide className="max-w-3xl">
       <div className="flex items-center justify-between gap-3">
-        <Brand>Races</Brand>
+        <Brand>{t.admin.races}</Brand>
+        <LanguagePicker className="ml-auto" />
         <Button type="button" variant="ghost" onClick={() => db.auth.signOut().then(() => location.reload())}>
-          <LogOut aria-hidden /> Sign out
+          <LogOut aria-hidden /> {t.admin.signOut}
         </Button>
       </div>
       {error && <Message>{error}</Message>}
@@ -111,19 +116,19 @@ function Events() {
           <li key={ev.id}>
             <Panel className="flex-row flex-wrap items-center py-3">
               <a href={`#/admin/${ev.id}`} className="min-w-0 flex-1 text-base font-semibold text-primary hover:underline">{ev.name}</a>
-              <Badge variant={ev.status === 'running' ? 'default' : 'secondary'}>{STATUS[ev.status]}</Badge>
+              <Badge variant={ev.status === 'running' ? 'default' : 'secondary'}>{t.status[ev.status]}</Badge>
               <code className="text-muted-foreground">{ev.invite_code}</code>
-              <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> Delete</Button>
+              <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> {t.common.delete}</Button>
             </Panel>
           </li>
         ))}
       </ul>
       <Panel>
-        <h2>New race</h2>
+        <h2>{t.admin.newRace}</h2>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label="Name"><Input name="name" required maxLength={80} /></Field>
-          <Field label="Invite code"><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
-          <Button type="submit"><Plus aria-hidden /> Create the race</Button>
+          <Field label={t.admin.name}><Input name="name" required maxLength={80} /></Field>
+          <Field label={t.admin.inviteCode}><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
+          <Button type="submit"><Plus aria-hidden /> {t.admin.createRace}</Button>
         </form>
       </Panel>
     </Page>

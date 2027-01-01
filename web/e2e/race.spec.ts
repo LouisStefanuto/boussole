@@ -103,9 +103,20 @@ async function enter(page: Page, code: string, button: 'Start' | 'Validate') {
   await page.getByRole('button', { name: button, exact: true }).click();
 }
 
+test('French by default, and the chosen language is remembered', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByLabel('Code de la course')).toBeVisible();
+  await page.getByLabel('Langue').selectOption('en');
+  await expect(page.getByLabel('Race code')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Race code')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
 test('from creating the race to the results, going offline on the way', async ({ browser }) => {
   const errors: string[] = [];
   const admin = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+  await admin.addInitScript(() => localStorage.setItem('boussole-language', 'en'));
   admin.on('pageerror', (e) => errors.push(e.message));
   admin.on('dialog', (d) => d.accept());
 
@@ -165,6 +176,7 @@ test('from creating the race to the results, going offline on the way', async ({
     geolocation: { latitude: 45.002, longitude: 4.603, accuracy: 5 },
     permissions: ['geolocation'],
   });
+  await context.addInitScript(() => localStorage.setItem('boussole-language', 'en'));
   const phone = await context.newPage();
   phone.on('pageerror', (e) => errors.push(e.message));
   await phone.goto(`/#/?invite=${invite}`);

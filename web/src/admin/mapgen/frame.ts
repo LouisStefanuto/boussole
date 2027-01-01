@@ -1,5 +1,6 @@
 // Map extent in Lambert-93 and georeferencing to pixels.
 // Mirrors src/boussole/mapping/geo.py.
+import { t } from '../../i18n';
 import proj4 from 'proj4';
 import { georefFromAnchors } from '../../lib/geo';
 import type { Georef } from '../../lib/types';
@@ -60,8 +61,8 @@ export function frameFromCorners(a: LatLon, b: LatLon): Frame {
 
 /** Why this rectangle is not suitable, or `null`. */
 export function frameProblem({ widthM, heightM }: Frame): string | null {
-  if (Math.min(widthM, heightM) < MIN_SIDE_M) return `Area too small: each side must be at least ${MIN_SIDE_M} m.`;
-  if (Math.max(widthM, heightM) > MAX_SIDE_M) return `Area too large: each side must be at most ${MAX_SIDE_M / 1000} km.`;
+  if (Math.min(widthM, heightM) < MIN_SIDE_M) return t.generator.tooSmall(MIN_SIDE_M);
+  if (Math.max(widthM, heightM) > MAX_SIDE_M) return t.generator.tooLarge(MAX_SIDE_M / 1000);
   return null;
 }
 

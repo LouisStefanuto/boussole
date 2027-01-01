@@ -1,4 +1,5 @@
 // Layout building blocks shared by the player and organiser screens.
+import { t } from '../i18n';
 import { cn } from 'cn';
 import { CircleAlert, CircleCheck, Compass, LoaderCircle } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -22,7 +23,7 @@ export function Loading() {
   return (
     <Page>
       <p className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-        <LoaderCircle aria-hidden className="size-5 animate-spin" /> Loading…
+        <LoaderCircle aria-hidden className="size-5 animate-spin" /> {t.common.loading}
       </p>
     </Page>
   );

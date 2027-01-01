@@ -1,5 +1,6 @@
 // Fixed map, north up: pan and zoom by hand; it never rotates nor follows the
 // phone.
+import { t } from '../i18n';
 import { Maximize, Minus, Plus } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -118,15 +119,15 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
       onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
     >
       <div className="map-layer" style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
-        <img src={src} width={width} height={height} alt="Orienteering map" draggable={false} />
+        <img src={src} width={width} height={height} alt={t.map.alt} draggable={false} />
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
           {children}
         </svg>
       </div>
       <div className="absolute top-2 right-2 grid gap-1.5">
-        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Zoom in" onClick={() => zoomCentre(1.5)}><Plus aria-hidden /></Button>
-        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Zoom out" onClick={() => zoomCentre(1 / 1.5)}><Minus aria-hidden /></Button>
-        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Show the whole map" onClick={fit}><Maximize aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label={t.map.zoomIn} onClick={() => zoomCentre(1.5)}><Plus aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label={t.map.zoomOut} onClick={() => zoomCentre(1 / 1.5)}><Minus aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label={t.map.whole} onClick={fit}><Maximize aria-hidden /></Button>
       </div>
     </div>
   );

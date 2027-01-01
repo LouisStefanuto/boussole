@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Move, Save, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
@@ -10,15 +11,13 @@ import type { Control, Kind } from '../lib/types';
 import { check, db, randomCode } from './api';
 import type { TabProps } from './EventPage';
 
-const KINDS: Record<Kind, string> = { start: 'Start', control: 'Control', finish: 'Finish' };
-
 export function ControlsTab({ data, run }: TabProps) {
   const url = useObjectUrl(data.mapImage);
   const [selected, setSelected] = useState('');
   const [moving, setMoving] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
   const { map, controls, codes } = data;
-  if (!map || !url) return <Hint>Import the map first.</Hint>;
+  if (!map || !url) return <Hint>{t.controlsTab.needMap}</Hint>;
 
   // By default: the start, then the finish, then the controls.
   const newKind: Kind = kind ?? (!controls.some((c) => c.kind === 'start') ? 'start' : !controls.some((c) => c.kind === 'finish') ? 'finish' : 'control');
@@ -52,7 +51,7 @@ export function ControlsTab({ data, run }: TabProps) {
     void run(async () => {
       const code = text('code');
       if ([...codes].some(([id, c]) => c === code && id !== control!.id)) {
-        throw new Error('This code is already used by another control.');
+        throw new Error(t.controlsTab.codeUsed);
       }
       check(await db.from('controls').update({
         number: Number(text('number')),
@@ -65,7 +64,7 @@ export function ControlsTab({ data, run }: TabProps) {
   };
 
   const remove = () => {
-    if (!confirm(`Delete control ${control!.number}? It will be removed from the courses.`)) return;
+    if (!confirm(t.controlsTab.confirmDelete(control!.number))) return;
     void run(async () => check(await db.from('controls').delete().eq('id', control!.id)));
     setSelected('');
   };
@@ -83,31 +82,31 @@ export function ControlsTab({ data, run }: TabProps) {
         </MapView>
       </div>
       <aside className="grid content-start gap-3">
-        <Field label="A click on the map adds">
+        <Field label={t.controlsTab.clickAdds}>
           <NativeSelect value={newKind} onChange={(e) => setKind(e.target.value as Kind)}>
-            {Object.entries(KINDS).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
+            {Object.entries(t.kinds).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
           </NativeSelect>
         </Field>
-        {moving && <Message tone="success">Click the new location.</Message>}
+        {moving && <Message tone="success">{t.controlsTab.clickNewLocation}</Message>}
         {control && (
           <Panel>
             <form className="grid gap-3" key={control.id + (codes.get(control.id) ?? '')} onSubmit={save}>
-              <h3>{KINDS[control.kind]} {control.number}</h3>
+              <h3>{t.kinds[control.kind]} {control.number}</h3>
               <div className="grid grid-cols-2 gap-2">
-                <Field label="Number"><Input name="number" type="number" min={1} required defaultValue={control.number} /></Field>
-                <Field label="Type">
+                <Field label={t.controlsTab.number}><Input name="number" type="number" min={1} required defaultValue={control.number} /></Field>
+                <Field label={t.controlsTab.type}>
                   <NativeSelect name="kind" defaultValue={control.kind}>
-                    {Object.entries(KINDS).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
+                    {Object.entries(t.kinds).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
                   </NativeSelect>
                 </Field>
               </div>
-              <Field label="Description"><Input name="description" defaultValue={control.description} placeholder="wall corner, south side" /></Field>
-              <Field label="Challenge (optional)"><Input name="challenge" defaultValue={control.challenge} /></Field>
-              <Field label="4-digit code"><Input name="code" inputMode="numeric" pattern="[0-9]{4}" required defaultValue={codes.get(control.id)} className="font-mono tracking-widest" /></Field>
-              <Button type="submit"><Save aria-hidden /> Save</Button>
+              <Field label={t.controlsTab.description}><Input name="description" defaultValue={control.description} placeholder={t.controlsTab.descriptionPlaceholder} /></Field>
+              <Field label={t.controlsTab.challenge}><Input name="challenge" defaultValue={control.challenge} /></Field>
+              <Field label={t.controlsTab.code}><Input name="code" inputMode="numeric" pattern="[0-9]{4}" required defaultValue={codes.get(control.id)} className="font-mono tracking-widest" /></Field>
+              <Button type="submit"><Save aria-hidden /> {t.common.save}</Button>
               <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant="outline" onClick={() => setMoving(true)}><Move aria-hidden /> Move</Button>
-                <Button type="button" variant="destructive" onClick={remove}><Trash2 aria-hidden /> Delete</Button>
+                <Button type="button" variant="outline" onClick={() => setMoving(true)}><Move aria-hidden /> {t.controlsTab.move}</Button>
+                <Button type="button" variant="destructive" onClick={remove}><Trash2 aria-hidden /> {t.common.delete}</Button>
               </div>
             </form>
           </Panel>
@@ -116,7 +115,7 @@ export function ControlsTab({ data, run }: TabProps) {
           {controls.map((c) => (
             <li key={c.id}>
               <Button type="button" variant={c.id === selected ? 'default' : 'outline'} className="h-auto min-h-11 w-full justify-start py-2 text-left whitespace-normal" onClick={() => setSelected(c.id)}>
-                {c.number} · {KINDS[c.kind]} {c.description && `· ${c.description}`}
+                {c.number} · {t.kinds[c.kind]} {c.description && `· ${c.description}`}
               </Button>
             </li>
           ))}

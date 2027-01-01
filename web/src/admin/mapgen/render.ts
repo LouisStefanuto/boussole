@@ -3,6 +3,7 @@
 //
 // Yellow: open land. White: woods. Light green: low vegetation.
 // Brown: contours and roads. Black: buildings, paths, walls. Blue: water.
+import { language, t } from '../../i18n';
 import { northTilt, pixel, sizePx, type Frame } from './frame';
 import type { Shape } from './sources';
 import { contour, contourLevels, mask, smooth, type Grid } from './terrain';
@@ -19,7 +20,6 @@ const NORTH = '#3c5a96';
 
 const LOW_VEGETATION_M = 0.8;
 const CANOPY_M = 2.5;
-const ATTRIBUTION = 'BD TOPO and LiDAR HD © IGN (Open Licence)';
 
 /** Width of a road, in metres, when IGN does not give it. */
 const ROAD_WIDTH_M = 4.5;
@@ -136,14 +136,15 @@ function drawVegetation(ctx: CanvasRenderingContext2D, grid: Grid, size: { width
 
 function drawLegend(ctx: CanvasRenderingContext2D, frame: Frame, size: { width: number; height: number }, { title, scale, interval }: MapOptions) {
   const unit = Math.max(10, Math.floor(size.width / 90));
-  const head = `${title} · 1:${scale} · contours: ${interval} m · north up`;
+  const head = t.generator.legend(title, scale, interval.toLocaleString(language));
+  const { attribution } = t.generator;
   const bar = 100 / frame.resolution;
   const big = `${unit * 1.4}px system-ui, sans-serif`;
   const small = `${unit}px system-ui, sans-serif`;
   ctx.font = big;
   const headWidth = ctx.measureText(head).width;
   ctx.font = small;
-  const width = Math.max(headWidth, ctx.measureText(ATTRIBUTION).width, bar) + 2 * unit;
+  const width = Math.max(headWidth, ctx.measureText(attribution).width, bar) + 2 * unit;
   const top = size.height - unit * 7;
 
   ctx.fillStyle = WHITE;
@@ -168,5 +169,5 @@ function drawLegend(ctx: CanvasRenderingContext2D, frame: Frame, size: { width: 
   ctx.fillText(head, unit, top + unit * 0.5);
   ctx.font = small;
   ctx.fillText('100 m', unit * 1.6 + bar, y - unit * 0.6);
-  ctx.fillText(ATTRIBUTION, unit, top + unit * 4.8);
+  ctx.fillText(attribution, unit, top + unit * 4.8);
 }

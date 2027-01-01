@@ -1,4 +1,6 @@
 // Bridge between the phone's local storage and Supabase.
+import type { Messages } from '../i18n/en';
+import { serverMessage, t } from '../i18n';
 import { mergePunches } from './race';
 import * as store from './store';
 import { check, supabase } from './supabase';
@@ -9,7 +11,7 @@ export async function ensureSession(): Promise<void> {
   const { data, error } = await supabase.auth.getSession();
   // A transient error must not create a new identity: the phone would lose its
   // team.
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(serverMessage(error.message));
   if (!data.session) check(await supabase.auth.signInAnonymously());
 }
 
@@ -17,7 +19,7 @@ export async function ensureSession(): Promise<void> {
 export async function findRace(invite: string): Promise<string> {
   await ensureSession();
   const name = check(await supabase.rpc('race_name', { p_invite: invite })) as string | null;
-  if (!name) throw new Error('Unknown race code.');
+  if (!name) throw new Error(t.register.unknownRace);
   return name;
 }
 
@@ -44,20 +46,20 @@ export async function myTeams(): Promise<Team[]> {
 
 export type Download =
   | { ready: true }
-  | { ready: false; reason: string; gone?: boolean };
+  | { ready: false; reason: keyof Messages['team']['download']; gone?: boolean };
 
 /** Downloads the map and course, keeping the punches already made. */
 export async function downloadRace(teamId: string): Promise<Download> {
   const team = check(await supabase.from('teams').select('*').eq('id', teamId).maybeSingle()) as Team | null;
-  if (!team) return { ready: false, gone: true, reason: 'This team is no longer on this phone.' };
-  if (!team.course_id) return { ready: false, reason: 'The organiser has not assigned a course yet.' };
+  if (!team) return { ready: false, gone: true, reason: 'gone' };
+  if (!team.course_id) return { ready: false, reason: 'noCourse' };
   const event = check(
     await supabase.from('events').select('*').eq('id', team.event_id).single(),
   ) as RaceEvent;
   const map = check(
     await supabase.from('maps').select('*').eq('event_id', team.event_id).maybeSingle(),
   ) as MapInfo | null;
-  if (!map) return { ready: false, reason: 'The map is not ready yet.' };
+  if (!map) return { ready: false, reason: 'noMap' };
   const course = check(
     await supabase.from('courses').select('name').eq('id', team.course_id).single(),
   ) as { name: string };
@@ -70,10 +72,10 @@ export async function downloadRace(teamId: string): Promise<Download> {
   ) as unknown as { controls: Control }[];
   const controls = links.map((l) => l.controls);
   if (controls[0]?.kind !== 'start' || controls.at(-1)?.kind !== 'finish') {
-    return { ready: false, reason: 'The course is incomplete (start or finish missing).' };
+    return { ready: false, reason: 'incomplete' };
   }
   if (controls.some((c) => !c.code_hash)) {
-    return { ready: false, reason: 'Some controls do not have a code yet.' };
+    return { ready: false, reason: 'noCodes' };
   }
   // The image is heavy: only download it again if it changed.
   const cached = await store.loadRace(teamId);

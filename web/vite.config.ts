@@ -16,8 +16,8 @@ export default defineConfig({
       manifest: {
         name: 'Boussole',
         short_name: 'Boussole',
-        description: 'Orienteering between friends',
-        lang: 'en',
+        description: 'Course d’orientation entre amis',
+        lang: 'fr',
         display: 'standalone',
         orientation: 'portrait',
         theme_color: '#14532d',
