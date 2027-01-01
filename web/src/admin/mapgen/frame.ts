@@ -1,5 +1,5 @@
-// Emprise de la carte en Lambert-93 et géoréférencement vers les pixels.
-// Reprend src/boussole/mapping/geo.py.
+// Map extent in Lambert-93 and georeferencing to pixels.
+// Mirrors src/boussole/mapping/geo.py.
 import proj4 from 'proj4';
 import { georefFromAnchors } from '../../lib/geo';
 import type { Georef } from '../../lib/types';
@@ -10,7 +10,7 @@ const projection = proj4('WGS84', L93);
 
 export const MIN_SIDE_M = 200;
 export const MAX_SIDE_M = 3000;
-/** Au-delà, certains téléphones peinent à afficher l'image. */
+/** Beyond this, some phones struggle to display the image. */
 const MAX_PIXELS_PER_SIDE = 3200;
 
 export interface LatLon {
@@ -18,13 +18,13 @@ export interface LatLon {
   lon: number;
 }
 
-/** Rectangle nord-grille en Lambert-93, rendu à une résolution donnée. */
+/** Grid-north rectangle in Lambert-93, rendered at a given resolution. */
 export interface Frame {
   xmin: number;
   ymin: number;
   widthM: number;
   heightM: number;
-  /** Mètres par pixel. */
+  /** Metres per pixel. */
   resolution: number;
 }
 
@@ -46,7 +46,7 @@ export function makeFrame(xmin: number, ymin: number, widthM: number, heightM: n
   return { xmin, ymin, widthM, heightM, resolution };
 }
 
-/** Rectangle dont deux coins opposés ont été choisis sur le fond de plan. */
+/** Rectangle with two opposite corners picked on the base map. */
 export function frameFromCorners(a: LatLon, b: LatLon): Frame {
   const [ax, ay] = toL93(a);
   const [bx, by] = toL93(b);
@@ -58,10 +58,10 @@ export function frameFromCorners(a: LatLon, b: LatLon): Frame {
   );
 }
 
-/** Pourquoi ce rectangle ne convient pas, ou `null`. */
+/** Why this rectangle is not suitable, or `null`. */
 export function frameProblem({ widthM, heightM }: Frame): string | null {
-  if (Math.min(widthM, heightM) < MIN_SIDE_M) return `Zone trop petite : au moins ${MIN_SIDE_M} m de côté.`;
-  if (Math.max(widthM, heightM) > MAX_SIDE_M) return `Zone trop grande : au plus ${MAX_SIDE_M / 1000} km de côté.`;
+  if (Math.min(widthM, heightM) < MIN_SIDE_M) return `Area too small: each side must be at least ${MIN_SIDE_M} m.`;
+  if (Math.max(widthM, heightM) > MAX_SIDE_M) return `Area too large: each side must be at most ${MAX_SIDE_M / 1000} km.`;
   return null;
 }
 
@@ -74,7 +74,7 @@ export function pixel(f: Frame, point: LatLon): [number, number] {
   return [(x - f.xmin) / f.resolution, (f.ymin + f.heightM - y) / f.resolution];
 }
 
-/** Coins dans l'ordre : bas gauche, bas droit, haut droit, haut gauche. */
+/** Corners in order: bottom left, bottom right, top right, top left. */
 export function corners(f: Frame): LatLon[] {
   const [x1, y1] = [f.xmin + f.widthM, f.ymin + f.heightM];
   return [toWgs84(f.xmin, f.ymin), toWgs84(x1, f.ymin), toWgs84(x1, y1), toWgs84(f.xmin, y1)];
@@ -90,7 +90,7 @@ export function georef(f: Frame): Georef {
   ]);
 }
 
-/** Angle en radians entre le nord géographique et le nord de la grille, vu dans l'image. */
+/** Angle in radians between true north and grid north, as seen in the image. */
 export function northTilt(f: Frame): number {
   const centre = toWgs84(f.xmin + f.widthM / 2, f.ymin + f.heightM / 2);
   const [x0, y0] = toL93(centre);

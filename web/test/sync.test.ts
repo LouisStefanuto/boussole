@@ -20,7 +20,7 @@ function memory(punches: LocalPunch[], positions: Position[]) {
 }
 
 describe('flush', () => {
-  it('garde tout en file sans réseau, puis envoie une seule fois', async () => {
+  it('keeps everything queued without network, then sends once', async () => {
     const { store, punches, positions } = memory([punch('a')], [position]);
     const down: Remote = {
       sendPunches: async () => { throw new Error('offline'); },
@@ -41,10 +41,10 @@ describe('flush', () => {
     expect(positions).toHaveLength(0);
   });
 
-  it('une validation refusée ne bloque pas les suivantes', async () => {
+  it('a rejected punch does not block the following ones', async () => {
     const { store, punches } = memory([punch('a'), punch('b')], []);
     await flush(store, {
-      sendPunches: async ([p]) => { if (p.id === 'a') throw new Error('refusé'); },
+      sendPunches: async ([p]) => { if (p.id === 'a') throw new Error('rejected'); },
       sendPositions: async () => {},
     });
     expect(punches.map((p) => p.synced)).toEqual([false, true]);

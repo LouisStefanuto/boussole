@@ -1,4 +1,4 @@
-"""Outils en ligne de commande de Boussole."""
+"""Boussole command-line tools."""
 
 import json
 from pathlib import Path
@@ -16,42 +16,40 @@ app = typer.Typer(no_args_is_help=True)
 
 @app.callback()
 def main() -> None:
-    """Outils de préparation d'une course d'orientation."""
+    """Tools to prepare an orienteering race."""
 
 
 @app.command("map")
 def make_map(
-    lat: Annotated[float, typer.Option(help="Latitude du centre.")],
-    lon: Annotated[float, typer.Option(help="Longitude du centre.")],
-    out: Annotated[Path, typer.Option(help="Dossier de sortie.")] = Path("maps/carte"),
+    lat: Annotated[float, typer.Option(help="Latitude of the centre.")],
+    lon: Annotated[float, typer.Option(help="Longitude of the centre.")],
+    out: Annotated[Path, typer.Option(help="Output folder.")] = Path("maps/map"),
     width: Annotated[
-        float, typer.Option(min=200, max=3000, help="Largeur en mètres.")
+        float, typer.Option(min=200, max=3000, help="Width in metres.")
     ] = 1200,
     height: Annotated[
-        float, typer.Option(min=200, max=3000, help="Hauteur en mètres.")
+        float, typer.Option(min=200, max=3000, help="Height in metres.")
     ] = 1200,
     resolution: Annotated[
-        float, typer.Option(min=0.25, max=2, help="Mètres par pixel.")
+        float, typer.Option(min=0.25, max=2, help="Metres per pixel.")
     ] = 0.5,
-    scale: Annotated[
-        int, typer.Option(help="Échelle nominale, pour la taille des symboles.")
-    ] = 4000,
+    scale: Annotated[int, typer.Option(help="Nominal scale, for symbol sizes.")] = 4000,
     interval: Annotated[
-        float, typer.Option(min=1, help="Équidistance des courbes en mètres.")
+        float, typer.Option(min=1, help="Contour interval in metres.")
     ] = 5,
-    title: Annotated[str, typer.Option(help="Titre écrit sur la carte.")] = "Boussole",
+    title: Annotated[str, typer.Option(help="Title written on the map.")] = "Boussole",
 ) -> None:
-    """Génère map.png et map.json (géoréférencement) à importer dans l'admin.
+    """Generate map.png and map.json (georeferencing) to import in the admin.
 
-    Les données viennent du LiDAR HD de l'IGN et d'OpenStreetMap (France
-    métropolitaine). La carte est à vérifier sur le terrain.
+    The data comes from IGN LiDAR HD and OpenStreetMap (mainland France).
+    Check the map in the field.
     """
     frame = Frame.around(lat, lon, width, height, resolution)
     with httpx.Client(timeout=120, headers={"User-Agent": USER_AGENT}) as client:
-        typer.echo("Téléchargement du relief et de la végétation (IGN)…")
+        typer.echo("Downloading terrain and vegetation (IGN)…")
         ground = fetch_elevation(frame, "MNT", client)
         canopy = fetch_elevation(frame, "MNH", client)
-        typer.echo("Téléchargement d'OpenStreetMap…")
+        typer.echo("Downloading OpenStreetMap…")
         elements = fetch_osm(frame, client)
 
     image = render(
@@ -68,7 +66,7 @@ def make_map(
     }
     (out / "map.json").write_text(json.dumps(meta, indent=4) + "\n")
     typer.echo(
-        f"{out / 'map.png'} ({image.width} × {image.height} px) et {out / 'map.json'}"
+        f"{out / 'map.png'} ({image.width} × {image.height} px) and {out / 'map.json'}"
     )
 
 

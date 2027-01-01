@@ -1,7 +1,7 @@
-"""Dessin de la carte, avec les couleurs habituelles de la course d'orientation.
+"""Map drawing, with the usual orienteering colours.
 
-Jaune : terrain découvert. Blanc : bois. Vert clair : végétation basse.
-Brun : courbes et routes. Noir : bâti, chemins, murs. Bleu : eau.
+Yellow: open land. White: woods. Light green: low vegetation.
+Brown: contours and roads. Black: buildings, paths, walls. Blue: water.
 """
 
 import math
@@ -28,9 +28,9 @@ NORTH = (60, 90, 150)
 SUPERSAMPLE = 2
 LOW_VEGETATION_M = 0.8
 CANOPY_M = 2.5
-ATTRIBUTION = "© contributeurs OpenStreetMap (ODbL) · LiDAR HD © IGN (Licence Ouverte)"
+ATTRIBUTION = "© OpenStreetMap contributors (ODbL) · LiDAR HD © IGN (Open Licence)"
 
-# Largeur en mètres des routes ; les autres voies sont des sentiers.
+# Road widths in metres; other ways are paths.
 ROADS = {
     "motorway": 10.0,
     "trunk": 9.0,
@@ -47,7 +47,7 @@ Point = tuple[float, float]
 
 
 def smooth(grid: Grid, sigma: float) -> Grid:
-    """Flou gaussien séparable, sans dépendance à SciPy."""
+    """Separable Gaussian blur, without depending on SciPy."""
     filled = np.where(np.isnan(grid), np.nanmean(grid), grid)
     radius = int(3 * sigma)
     kernel = np.exp(-(np.arange(-radius, radius + 1) ** 2) / (2 * sigma**2))
@@ -60,7 +60,7 @@ def smooth(grid: Grid, sigma: float) -> Grid:
 
 
 def contour_levels(grid: Grid, interval: float) -> list[float]:
-    """Altitudes des courbes présentes dans la grille."""
+    """Elevations of the contour lines present in the grid."""
     first = math.floor(float(np.nanmin(grid)) / interval) + 1
     last = math.ceil(float(np.nanmax(grid)) / interval)
     return [k * interval for k in range(first, last)]
@@ -114,7 +114,7 @@ def render(
     interval: float = 5.0,
     title: str = "Boussole",
 ) -> Image.Image:
-    """Compose la carte à partir des grilles à 1 m et des objets OpenStreetMap."""
+    """Compose the map from the 1 m grids and the OpenStreetMap objects."""
     width_px, height_px = frame.size
     size = (width_px * SUPERSAMPLE, height_px * SUPERSAMPLE)
     px_per_m = SUPERSAMPLE / frame.resolution
@@ -133,13 +133,13 @@ def render(
         )
         return [(x * SUPERSAMPLE, y * SUPERSAMPLE) for x, y in points]
 
-    # Courbes de niveau ; une maîtresse toutes les cinq.
+    # Contour lines; one index contour every five.
     terrain = smooth(ground, 3.0)
     rows, cols = terrain.shape
     generator = contour_generator(z=terrain)
     for level in contour_levels(terrain, interval):
         index = round(level / interval) % 5 == 0
-        # Type de sortie par défaut de contourpy : une liste de lignes (N, 2).
+        # Default contourpy output type: a list of (N, 2) lines.
         for line in cast(list[Grid], generator.lines(level)):
             points = [
                 (x / (cols - 1) * size[0], y / (rows - 1) * size[1]) for x, y in line
@@ -207,7 +207,7 @@ def _north_lines(
     spacing: float,
     width: int,
 ) -> None:
-    # Direction du nord géographique dans la grille Lambert-93.
+    # Direction of true north in the Lambert-93 grid.
     shift = math.tan(math.radians(-convergence)) * size[1]
     x = spacing / 2
     while x < size[0]:
@@ -228,7 +228,7 @@ def _legend(
     small = ImageFont.load_default(size=unit)
     draw = ImageDraw.Draw(image)
     bar = 100 / frame.resolution
-    head = f"{title} · 1:{scale} · courbes : {interval:g} m · nord en haut"
+    head = f"{title} · 1:{scale} · contours: {interval:g} m · north up"
     width = (
         max(draw.textlength(head, font), draw.textlength(ATTRIBUTION, small), bar)
         + 2 * unit

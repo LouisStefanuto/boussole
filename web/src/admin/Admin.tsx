@@ -18,7 +18,7 @@ export default function Admin({ hash }: { hash: string }) {
     if (!data.session) return setState('out');
     const { data: admin, error } = await db.rpc('is_admin');
     if (error) setError(error.message);
-    else if (!admin) setError("Ce compte n'est pas administrateur.");
+    else if (!admin) setError('This account is not an administrator.');
     setState(admin ? 'in' : 'out');
   }, []);
 
@@ -42,13 +42,13 @@ export default function Admin({ hash }: { hash: string }) {
   if (state === 'out') {
     return (
       <Page className="max-w-sm pt-16">
-        <Brand>Organisateur</Brand>
+        <Brand>Organiser</Brand>
         <Panel>
           <form onSubmit={login} className="grid gap-4">
-            <Field label="E-mail"><Input name="email" type="email" required autoComplete="username" /></Field>
-            <Field label="Mot de passe"><Input name="password" type="password" required autoComplete="current-password" /></Field>
+            <Field label="Email"><Input name="email" type="email" required autoComplete="username" /></Field>
+            <Field label="Password"><Input name="password" type="password" required autoComplete="current-password" /></Field>
             {error && <Message>{error}</Message>}
-            <Button type="submit">Se connecter</Button>
+            <Button type="submit">Sign in</Button>
           </form>
         </Panel>
       </Page>
@@ -86,7 +86,7 @@ function Events() {
   };
 
   const remove = async (event: RaceEvent) => {
-    if (!confirm(`Supprimer « ${event.name} » avec ses équipes et ses résultats ? C'est définitif.`)) return;
+    if (!confirm(`Delete "${event.name}" with its teams and results? This cannot be undone.`)) return;
     try {
       const files = check(await db.storage.from('maps').list(event.id)) ?? [];
       if (files.length) check(await db.storage.from('maps').remove(files.map((f) => `${event.id}/${f.name}`)));
@@ -100,9 +100,9 @@ function Events() {
   return (
     <Page wide className="max-w-3xl">
       <div className="flex items-center justify-between gap-3">
-        <Brand>Courses</Brand>
+        <Brand>Races</Brand>
         <Button type="button" variant="ghost" onClick={() => db.auth.signOut().then(() => location.reload())}>
-          <LogOut aria-hidden /> Se déconnecter
+          <LogOut aria-hidden /> Sign out
         </Button>
       </div>
       {error && <Message>{error}</Message>}
@@ -113,17 +113,17 @@ function Events() {
               <a href={`#/admin/${ev.id}`} className="min-w-0 flex-1 text-base font-semibold text-primary hover:underline">{ev.name}</a>
               <Badge variant={ev.status === 'running' ? 'default' : 'secondary'}>{STATUS[ev.status]}</Badge>
               <code className="text-muted-foreground">{ev.invite_code}</code>
-              <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> Supprimer</Button>
+              <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> Delete</Button>
             </Panel>
           </li>
         ))}
       </ul>
       <Panel>
-        <h2>Nouvelle course</h2>
+        <h2>New race</h2>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label="Nom"><Input name="name" required maxLength={80} /></Field>
-          <Field label="Code d'invitation"><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
-          <Button type="submit"><Plus aria-hidden /> Créer la course</Button>
+          <Field label="Name"><Input name="name" required maxLength={80} /></Field>
+          <Field label="Invite code"><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
+          <Button type="submit"><Plus aria-hidden /> Create the race</Button>
         </form>
       </Panel>
     </Page>

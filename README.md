@@ -8,9 +8,8 @@ map and validate controls with 4-digit codes.
 - **Backend**: Supabase (Postgres, Auth, Storage, Realtime). No server to host.
 
 > [!NOTE]
-> The app's interface is in **French**: this guide quotes button and tab names as
-> they appear on screen, with a translation. The map generator only covers
-> **mainland France**; elsewhere, you can import your own map image.
+> The map generator only covers **mainland France**; elsewhere, you can import
+> your own map image.
 
 This tutorial takes you from a fresh clone to your first race:
 

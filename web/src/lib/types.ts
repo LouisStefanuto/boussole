@@ -6,7 +6,7 @@ export interface RaceEvent {
   name: string;
   invite_code: string;
   status: Status;
-  contact: string; // téléphone de l'organisateur
+  contact: string; // organiser's phone number
 }
 
 export interface Georef {
@@ -69,13 +69,13 @@ export interface Position {
   accuracy_m: number | null;
 }
 
-/** Tout ce qu'il faut pour courir hors ligne. */
+/** Everything needed to race offline. */
 export interface Bundle {
   team: Team;
   event: RaceEvent;
   map: MapInfo;
   courseName: string;
-  /** Dans l'ordre de passage : départ, bornes, arrivée. */
+  /** In running order: start, controls, finish. */
   controls: Control[];
 }
 

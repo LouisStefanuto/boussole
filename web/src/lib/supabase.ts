@@ -5,8 +5,8 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const configured = Boolean(url && key);
 
-// Deux clients : la session anonyme du téléphone d'équipe et celle de l'admin
-// ne s'écrasent pas quand le même navigateur sert aux deux.
+// Two clients: the team phone's anonymous session and the admin's do not
+// overwrite each other when the same browser serves both.
 export const supabase = createClient(url || 'http://localhost', key || 'missing', {
   auth: { storageKey: 'boussole-team' },
 });

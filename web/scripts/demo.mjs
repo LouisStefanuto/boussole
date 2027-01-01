@@ -1,5 +1,5 @@
-// Crée en LOCAL un compte organisateur et une course de test sur la carte
-// générée dans maps/crestet. Les bornes sont fictives, juste pour essayer.
+// Creates a LOCAL organiser account and a test race on the map generated in
+// maps/crestet. The controls are made up, just to try the app.
 //   npm run demo
 import { createClient } from '@supabase/supabase-js';
 import { execSync } from 'node:child_process';
@@ -20,7 +20,7 @@ const ok = ({ data, error }) => {
   return data;
 };
 
-const email = 'orga@boussole.local';
+const email = 'organiser@boussole.local';
 const password = 'boussole-demo';
 const { data: users } = await db.auth.admin.listUsers({ perPage: 1000 });
 const user =
@@ -32,7 +32,7 @@ const meta = JSON.parse(readFileSync(new URL('maps/crestet/map.json', root)));
 const image = readFileSync(new URL('maps/crestet/map.png', root));
 
 ok(await db.from('events').delete().eq('invite_code', 'TEST'));
-const event = ok(await db.from('events').insert({ name: 'Course de test', invite_code: 'TEST' }).select().single());
+const event = ok(await db.from('events').insert({ name: 'Test race', invite_code: 'TEST' }).select().single());
 const path = `${event.id}/map.png`;
 ok(await db.storage.from('maps').upload(path, image, { contentType: 'image/png' }));
 ok(await db.from('maps').insert({
@@ -40,15 +40,15 @@ ok(await db.from('maps').insert({
   scale: meta.scale, georef: meta.georef,
 }));
 
-// [numéro, type, x, y, code, définition]
+// [number, kind, x, y, code, description]
 const controls = [
-  [1, 'start', 1150, 1225, '1000', 'rue du village'],
-  [31, 'control', 975, 1215, '3131', 'angle du cimetière'],
-  [32, 'control', 1005, 905, '3232', 'ferme, côté sud'],
-  [33, 'control', 1165, 690, '3333', 'bassin, rive ouest'],
-  [34, 'control', 1340, 825, '3434', 'carrefour'],
-  [35, 'control', 1665, 1150, '3535', 'croisement de routes'],
-  [100, 'finish', 1250, 1200, '9999', 'rue du village'],
+  [1, 'start', 1150, 1225, '1000', 'village street'],
+  [31, 'control', 975, 1215, '3131', 'cemetery corner'],
+  [32, 'control', 1005, 905, '3232', 'farm, south side'],
+  [33, 'control', 1165, 690, '3333', 'pond, west bank'],
+  [34, 'control', 1340, 825, '3434', 'junction'],
+  [35, 'control', 1665, 1150, '3535', 'crossroads'],
+  [100, 'finish', 1250, 1200, '9999', 'village street'],
 ];
 const ids = [];
 for (const [number, kind, x_px, y_px, code, description] of controls) {
@@ -57,7 +57,7 @@ for (const [number, kind, x_px, y_px, code, description] of controls) {
   ids.push(c.id);
 }
 const middle = ids.slice(1, -1);
-for (const [i, name] of ['Parcours A', 'Parcours B'].entries()) {
+for (const [i, name] of ['Course A', 'Course B'].entries()) {
   const course = ok(await db.from('courses').insert({ event_id: event.id, name }).select().single());
   const order = i ? [...middle].reverse() : middle;
   ok(await db.from('course_controls').insert(
@@ -65,6 +65,6 @@ for (const [i, name] of ['Parcours A', 'Parcours B'].entries()) {
   ));
 }
 ok(await db.from('events').update({ status: 'open' }).eq('id', event.id));
-console.log(`Admin : #/admin avec ${email} / ${password}
-Joueurs : code de course TEST
-Codes des bornes : ${controls.map((c) => `${c[0]}=${c[4]}`).join(' ')}`);
+console.log(`Admin: #/admin with ${email} / ${password}
+Players: race code TEST
+Control codes: ${controls.map((c) => `${c[0]}=${c[4]}`).join(' ')}`);

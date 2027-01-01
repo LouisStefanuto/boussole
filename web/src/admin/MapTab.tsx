@@ -39,7 +39,7 @@ export function MapTab({ data, run }: TabProps) {
       setSize({ width: bitmap.width, height: bitmap.height });
       setFile(f);
     } catch {
-      setError("Ce fichier n'est pas une image lisible (PNG ou JPEG).");
+      setError('This file is not a readable image (PNG or JPEG).');
     }
   };
 
@@ -50,7 +50,7 @@ export function MapTab({ data, run }: TabProps) {
       if (parsed && !(parsed.georef && parsed.scale && parsed.width && parsed.height)) throw new Error();
       setMeta(parsed);
     } catch {
-      setError('Fichier de géoréférencement invalide.');
+      setError('Invalid georeferencing file.');
     }
   };
 
@@ -65,7 +65,7 @@ export function MapTab({ data, run }: TabProps) {
     try {
       if (meta) {
         if (meta.width !== size.width || meta.height !== size.height) {
-          throw new Error("Ce géoréférencement ne correspond pas à la taille de l'image.");
+          throw new Error('This georeferencing does not match the image size.');
         }
         georef = meta.georef;
       } else {
@@ -77,9 +77,9 @@ export function MapTab({ data, run }: TabProps) {
     await store({ file, ...size, scale: meta?.scale ?? scale, georef });
   };
 
-  /** Envoie l'image et son géoréférencement, qu'elle soit générée ou importée. */
+  /** Uploads the image and its georeferencing, whether generated or imported. */
   const store = async (next: GeneratedMap) => {
-    if (data.controls.length && !confirm('Les bornes sont placées en pixels : elles devront être vérifiées sur la nouvelle carte. Continuer ?')) return;
+    if (data.controls.length && !confirm('Controls are placed in pixels: they will have to be checked on the new map. Continue?')) return;
     await run(async () => {
       const path = `${data.event.id}/map-${Date.now()}.${next.file.type === 'image/jpeg' ? 'jpg' : 'png'}`;
       check(await db.storage.from('maps').upload(path, next.file, { contentType: next.file.type }));
@@ -99,14 +99,14 @@ export function MapTab({ data, run }: TabProps) {
   return (
     <>
       <Panel>
-        <h2>{data.map ? 'Remplacer la carte' : 'Créer la carte'}</h2>
+        <h2>{data.map ? 'Replace the map' : 'Create the map'}</h2>
         {generated && generatedUrl ? (
           <>
-            <Hint>Vérifie le rendu avant d'enregistrer.</Hint>
+            <Hint>Check the result before saving.</Hint>
             <div className="admin-map"><MapView src={generatedUrl} width={generated.width} height={generated.height} /></div>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={() => store(generated)}><Save aria-hidden /> Enregistrer la carte</Button>
-              <Button type="button" variant="outline" onClick={() => setGenerated(undefined)}><RotateCcw aria-hidden /> Changer la zone</Button>
+              <Button type="button" onClick={() => store(generated)}><Save aria-hidden /> Save map</Button>
+              <Button type="button" variant="outline" onClick={() => setGenerated(undefined)}><RotateCcw aria-hidden /> Change area</Button>
             </div>
           </>
         ) : (
@@ -118,16 +118,16 @@ export function MapTab({ data, run }: TabProps) {
         )}
       </Panel>
       <details className="rounded-xl bg-card px-4 py-3 ring-1 ring-foreground/10">
-        <summary className="text-sm font-medium">Importer une image à la place</summary>
+        <summary className="text-sm font-medium">Import an image instead</summary>
         <form onSubmit={save} className="grid gap-3 pt-3">
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Image (PNG ou JPEG)"><Input type="file" name="image" accept="image/png,image/jpeg" onChange={(e) => chooseImage(e.target.files?.[0])} /></Field>
-            <Field label={<>Géoréférencement (.json produit par <code>boussole map</code>, facultatif)</>}><Input type="file" name="meta" accept=".json" onChange={(e) => chooseMeta(e.target.files?.[0])} /></Field>
+            <Field label="Image (PNG or JPEG)"><Input type="file" name="image" accept="image/png,image/jpeg" onChange={(e) => chooseImage(e.target.files?.[0])} /></Field>
+            <Field label={<>Georeferencing (.json produced by <code>boussole map</code>, optional)</>}><Input type="file" name="meta" accept=".json" onChange={(e) => chooseMeta(e.target.files?.[0])} /></Field>
           </div>
           {file && !meta && (
             <>
-              <p>Sans fichier : clique 3 points reconnaissables et non alignés, puis saisis leurs coordonnées GPS.</p>
-              <Field label="Échelle 1 :" className="max-w-40"><Input type="number" value={scale} min={500} step={500} onChange={(e) => setScale(Number(e.target.value))} /></Field>
+              <p>Without a file: click 3 recognisable, non-aligned points, then enter their GPS coordinates.</p>
+              <Field label="Scale 1:" className="max-w-40"><Input type="number" value={scale} min={500} step={500} onChange={(e) => setScale(Number(e.target.value))} /></Field>
               {points.map((p, i) => (
                 <div className="flex flex-wrap items-end gap-2" key={i}>
                   <strong className="py-3">Point {i + 1}</strong>
@@ -135,11 +135,11 @@ export function MapTab({ data, run }: TabProps) {
                   <Field label="Longitude"><Input type="number" step="any" required onChange={(e) => setPoint(i, { lon: e.target.valueAsNumber })} /></Field>
                 </div>
               ))}
-              {points.length > 0 && <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPoints([])}><RotateCcw aria-hidden /> Recommencer les points</Button>}
+              {points.length > 0 && <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPoints([])}><RotateCcw aria-hidden /> Restart the points</Button>}
             </>
           )}
           {error && <Message>{error}</Message>}
-          <Button type="submit" className="justify-self-start" disabled={!file || (!meta && !complete)}><Save aria-hidden /> Enregistrer l'image importée</Button>
+          <Button type="submit" className="justify-self-start" disabled={!file || (!meta && !complete)}><Save aria-hidden /> Save imported image</Button>
         </form>
       </details>
       {file && preview && size && (
@@ -158,7 +158,7 @@ export function MapTab({ data, run }: TabProps) {
       {!file && data.map && current && (
         <>
           <Hint>
-            1:{data.map.scale}, environ {Math.round(data.map.width_px * metersPerPixel(data.map.georef))} ×{' '}
+            1:{data.map.scale}, about {Math.round(data.map.width_px * metersPerPixel(data.map.georef))} ×{' '}
             {Math.round(data.map.height_px * metersPerPixel(data.map.georef))} m.
           </Hint>
           <div className="admin-map"><MapView src={current} width={data.map.width_px} height={data.map.height_px} /></div>

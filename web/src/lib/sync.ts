@@ -8,7 +8,7 @@ export interface SyncStore {
 }
 
 export interface Remote {
-  /** Ces envois doivent être idempotents. */
+  /** These uploads must be idempotent. */
   sendPunches(punches: Punch[]): Promise<void>;
   sendPositions(positions: Position[]): Promise<void>;
 }
@@ -16,8 +16,8 @@ export interface Remote {
 const BATCH = 500;
 
 /**
- * Envoie ce qui attend. Rien n'est retiré de la file avant l'accusé du serveur.
- * Une validation refusée ne bloque ni les autres ni les positions.
+ * Sends what is waiting. Nothing leaves the queue before the server confirms.
+ * A rejected punch blocks neither the others nor the positions.
  */
 export async function flush(store: SyncStore, remote: Remote): Promise<number> {
   let errors = 0;

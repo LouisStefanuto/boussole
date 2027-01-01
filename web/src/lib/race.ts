@@ -6,7 +6,7 @@ export async function hashCode(controlId: string, code: string): Promise<string>
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** La prochaine borne à valider, ou undefined si le parcours est fini. */
+/** The next control to punch, or undefined if the course is done. */
 export function nextControl(controls: Control[], punches: LocalPunch[]): Control | undefined {
   const done = new Set(punches.map((p) => p.control_id));
   return controls.find((c) => !done.has(c.id));
@@ -73,8 +73,8 @@ export function formatDuration(ms: number): string {
 }
 
 /**
- * Le serveur fait foi (reprise d'équipe, corrections de l'admin) ; seules les
- * validations pas encore envoyées sont conservées en plus.
+ * The server is authoritative (team takeover, admin corrections); only the
+ * punches not sent yet are kept on top.
  */
 export function mergePunches(
   local: LocalPunch[],
@@ -86,8 +86,8 @@ export function mergePunches(
 }
 
 /**
- * Parcours équivalents : mêmes bornes, même départ, même arrivée ; l'ordre des
- * bornes intermédiaires est décalé, un parcours sur deux en sens inverse.
+ * Equivalent courses: same controls, same start, same finish; the order of the
+ * intermediate controls is shifted, every other course reversed.
  */
 export function equivalentOrders<T>(middle: T[], count: number): T[][] {
   const n = middle.length;

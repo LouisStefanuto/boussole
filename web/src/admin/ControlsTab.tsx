@@ -10,7 +10,7 @@ import type { Control, Kind } from '../lib/types';
 import { check, db, randomCode } from './api';
 import type { TabProps } from './EventPage';
 
-const KINDS: Record<Kind, string> = { start: 'Départ', control: 'Borne', finish: 'Arrivée' };
+const KINDS: Record<Kind, string> = { start: 'Start', control: 'Control', finish: 'Finish' };
 
 export function ControlsTab({ data, run }: TabProps) {
   const url = useObjectUrl(data.mapImage);
@@ -18,9 +18,9 @@ export function ControlsTab({ data, run }: TabProps) {
   const [moving, setMoving] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
   const { map, controls, codes } = data;
-  if (!map || !url) return <Hint>Importe d'abord la carte.</Hint>;
+  if (!map || !url) return <Hint>Import the map first.</Hint>;
 
-  // Par défaut : le départ, puis l'arrivée, puis les bornes.
+  // By default: the start, then the finish, then the controls.
   const newKind: Kind = kind ?? (!controls.some((c) => c.kind === 'start') ? 'start' : !controls.some((c) => c.kind === 'finish') ? 'finish' : 'control');
   const control = controls.find((c) => c.id === selected);
   const mm = mmToPx(map);
@@ -52,7 +52,7 @@ export function ControlsTab({ data, run }: TabProps) {
     void run(async () => {
       const code = text('code');
       if ([...codes].some(([id, c]) => c === code && id !== control!.id)) {
-        throw new Error('Ce code est déjà utilisé par une autre borne.');
+        throw new Error('This code is already used by another control.');
       }
       check(await db.from('controls').update({
         number: Number(text('number')),
@@ -65,7 +65,7 @@ export function ControlsTab({ data, run }: TabProps) {
   };
 
   const remove = () => {
-    if (!confirm(`Supprimer la borne ${control!.number} ? Elle sera retirée des parcours.`)) return;
+    if (!confirm(`Delete control ${control!.number}? It will be removed from the courses.`)) return;
     void run(async () => check(await db.from('controls').delete().eq('id', control!.id)));
     setSelected('');
   };
@@ -83,31 +83,31 @@ export function ControlsTab({ data, run }: TabProps) {
         </MapView>
       </div>
       <aside className="grid content-start gap-3">
-        <Field label="Un clic sur la carte ajoute">
+        <Field label="A click on the map adds">
           <NativeSelect value={newKind} onChange={(e) => setKind(e.target.value as Kind)}>
             {Object.entries(KINDS).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
           </NativeSelect>
         </Field>
-        {moving && <Message tone="success">Clique le nouvel emplacement.</Message>}
+        {moving && <Message tone="success">Click the new location.</Message>}
         {control && (
           <Panel>
             <form className="grid gap-3" key={control.id + (codes.get(control.id) ?? '')} onSubmit={save}>
               <h3>{KINDS[control.kind]} {control.number}</h3>
               <div className="grid grid-cols-2 gap-2">
-                <Field label="Numéro"><Input name="number" type="number" min={1} required defaultValue={control.number} /></Field>
+                <Field label="Number"><Input name="number" type="number" min={1} required defaultValue={control.number} /></Field>
                 <Field label="Type">
                   <NativeSelect name="kind" defaultValue={control.kind}>
                     {Object.entries(KINDS).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
                   </NativeSelect>
                 </Field>
               </div>
-              <Field label="Définition"><Input name="description" defaultValue={control.description} placeholder="angle du mur, côté sud" /></Field>
-              <Field label="Défi (facultatif)"><Input name="challenge" defaultValue={control.challenge} /></Field>
-              <Field label="Code à 4 chiffres"><Input name="code" inputMode="numeric" pattern="[0-9]{4}" required defaultValue={codes.get(control.id)} className="font-mono tracking-widest" /></Field>
-              <Button type="submit"><Save aria-hidden /> Enregistrer</Button>
+              <Field label="Description"><Input name="description" defaultValue={control.description} placeholder="wall corner, south side" /></Field>
+              <Field label="Challenge (optional)"><Input name="challenge" defaultValue={control.challenge} /></Field>
+              <Field label="4-digit code"><Input name="code" inputMode="numeric" pattern="[0-9]{4}" required defaultValue={codes.get(control.id)} className="font-mono tracking-widest" /></Field>
+              <Button type="submit"><Save aria-hidden /> Save</Button>
               <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant="outline" onClick={() => setMoving(true)}><Move aria-hidden /> Déplacer</Button>
-                <Button type="button" variant="destructive" onClick={remove}><Trash2 aria-hidden /> Supprimer</Button>
+                <Button type="button" variant="outline" onClick={() => setMoving(true)}><Move aria-hidden /> Move</Button>
+                <Button type="button" variant="destructive" onClick={remove}><Trash2 aria-hidden /> Delete</Button>
               </div>
             </form>
           </Panel>

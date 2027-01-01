@@ -11,12 +11,12 @@ export interface EventData {
   controls: Control[];
   codes: Map<string, string>;
   courses: Course[];
-  /** Bornes de chaque parcours, dans l'ordre. */
+  /** Controls of each course, in order. */
   routes: Map<string, Control[]>;
   teams: Team[];
 }
 
-/** Lit toutes les lignes, au-delà de la limite de 1000 par requête. */
+/** Reads every row, beyond the limit of 1000 per request. */
 export async function fetchAll<T>(
   page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
 ): Promise<T[]> {
@@ -70,7 +70,7 @@ export function useEventData(id: string) {
     reload().catch((e: Error) => setError(e.message));
   }, [reload]);
 
-  /** Exécute une action puis recharge ; l'erreur s'affiche dans la page. */
+  /** Runs an action then reloads; the error is shown in the page. */
   const run = useCallback(
     async (action: () => Promise<unknown>) => {
       setError('');

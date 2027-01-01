@@ -1,5 +1,5 @@
-// Symboles de parcours en violet : triangle de départ, cercles portant le numéro
-// de la borne, double cercle d'arrivée, traits de liaison dans l'ordre.
+// Course symbols in purple: start triangle, circles with the control number,
+// double finish circle, legs linking them in order.
 import { cn } from 'cn';
 import { Flag, Triangle } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -8,7 +8,7 @@ import type { Control, MapInfo } from '../lib/types';
 
 export const PURPLE = '#a4238f';
 
-/** Taille en pixels d'image d'un millimètre sur la carte imprimée. */
+/** Size in image pixels of one millimetre on the printed map. */
 export const mmToPx = (map: MapInfo) => map.scale / 1000 / metersPerPixel(map.georef);
 
 export function CourseOverlay({ map, controls }: { map: MapInfo; controls: Control[] }) {
@@ -71,14 +71,14 @@ export function Definitions({ controls, done }: { controls: Control[]; done?: Se
   return (
     <Table>
       <TableHeader>
-        <TableRow><TableHead className="w-16">Borne</TableHead><TableHead>Définition</TableHead></TableRow>
+        <TableRow><TableHead className="w-16">Control</TableHead><TableHead>Description</TableHead></TableRow>
       </TableHeader>
       <TableBody>
         {controls.map((c) => (
           <TableRow key={c.id} className={cn(done?.has(c.id) && 'opacity-40')}>
             <TableCell className="font-semibold tabular-nums">
-              {c.kind === 'start' ? <Triangle aria-label="Départ" className="size-4" />
-                : c.kind === 'finish' ? <Flag aria-label="Arrivée" className="size-4" />
+              {c.kind === 'start' ? <Triangle aria-label="Start" className="size-4" />
+                : c.kind === 'finish' ? <Flag aria-label="Finish" className="size-4" />
                 : c.number}
             </TableCell>
             <TableCell className="whitespace-normal">{c.description}</TableCell>

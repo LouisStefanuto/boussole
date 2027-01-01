@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Demande un Supabase local démarré. `npm run e2e` construit puis sert l'application.
+// Requires a running local Supabase. `npm run e2e` builds then serves the app.
 export default defineConfig({
   testDir: 'e2e',
   timeout: 120_000,

@@ -24,20 +24,20 @@ const course = async () => [
 ];
 
 describe('tryPunch', () => {
-  it('valide la borne attendue et avance', async () => {
+  it('validates the expected control and moves on', async () => {
     const controls = await course();
     const result = await tryPunch('t', controls, [], '1111');
     expect(result.ok).toBe(true);
     if (result.ok) expect(nextControl(controls, [result.punch])?.id).toBe('a');
   });
 
-  it('refuse un mauvais code, et signale le code d’une autre borne', async () => {
+  it('rejects a wrong code, and flags the code of another control', async () => {
     const controls = await course();
     expect(await tryPunch('t', controls, [], '0000')).toEqual({ ok: false, reason: 'wrong' });
     expect(await tryPunch('t', controls, [], '2222')).toEqual({ ok: false, reason: 'other' });
   });
 
-  it('refuse une validation après l’arrivée', async () => {
+  it('rejects a punch after the finish', async () => {
     const controls = await course();
     const punches: LocalPunch[] = [];
     for (const code of ['1111', '2222', '3333']) {
@@ -49,7 +49,7 @@ describe('tryPunch', () => {
   });
 });
 
-it('calcule le temps entre départ et arrivée', async () => {
+it('computes the time between start and finish', async () => {
   const controls = await course();
   const t = timing(controls, [
     { control_id: 's', punched_at: '2027-05-01T10:00:00Z' },
@@ -58,18 +58,18 @@ it('calcule le temps entre départ et arrivée', async () => {
   expect(formatDuration(t.finishedAt! - t.startedAt!)).toBe('1:02:03');
 });
 
-it('fusionne sans doublon, le serveur faisant foi', () => {
+it('merges without duplicates, the server being authoritative', () => {
   const base = { id: '1', team_id: 't', control_id: 'a', code_entered: '1', punched_at: '2' };
   const merged = mergePunches(
     [{ ...base, synced: false }, { ...base, id: '2', control_id: 'b', punched_at: '3', synced: false }],
     [{ ...base, id: '9', punched_at: '1' }],
   );
   expect(merged.map((p) => [p.id, p.synced])).toEqual([['9', true], ['2', false]]);
-  // Une validation envoyée puis effacée par l'admin disparaît du téléphone.
+  // A punch sent then deleted by the admin disappears from the phone.
   expect(mergePunches([{ ...base, synced: true }], [])).toEqual([]);
 });
 
-it('compose des parcours équivalents et différents', () => {
+it('builds equivalent yet different courses', () => {
   const orders = equivalentOrders([1, 2, 3, 4, 5, 6], 4);
   expect(new Set(orders.map(String)).size).toBe(4);
   for (const order of orders) expect([...order].sort()).toEqual([1, 2, 3, 4, 5, 6]);

@@ -4,8 +4,7 @@ Orienteering races between friends, with phones: they display the map and
 validate controls with 4-digit codes.
 
 > [!NOTE]
-> The app's interface is in French, and the map generator only covers mainland
-> France.
+> The map generator only covers mainland France.
 
 Follow these three steps in order:
 

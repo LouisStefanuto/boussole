@@ -11,13 +11,13 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
-      // La police doit être disponible hors ligne, sans les alphabets inutiles.
+      // The font must be available offline, without the unused alphabets.
       workbox: { globPatterns: ['**/*.{js,css,html}', '**/*-latin*.woff2'] },
       manifest: {
         name: 'Boussole',
         short_name: 'Boussole',
-        description: "Course d'orientation entre amis",
-        lang: 'fr',
+        description: 'Orienteering between friends',
+        lang: 'en',
         display: 'standalone',
         orientation: 'portrait',
         theme_color: '#14532d',

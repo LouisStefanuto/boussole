@@ -1,4 +1,4 @@
-// Choix de la zone : recherche d'un lieu, puis deux coins sur le plan IGN.
+// Area selection: search for a place, then two corners on the IGN map.
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Search } from 'lucide-react';
@@ -43,7 +43,7 @@ export function AreaPicker({ initial, points, onChange }: {
     return () => {
       m.remove();
     };
-    // La vue initiale ne sert qu'à l'ouverture.
+    // The initial view only matters when opening.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -53,7 +53,7 @@ export function AreaPicker({ initial, points, onChange }: {
     points.forEach((p, i) => {
       L.marker([p.lat, p.lon], {
         draggable: true,
-        title: `Coin ${i + 1}`,
+        title: `Corner ${i + 1}`,
         icon: L.divIcon({ className: 'corner', iconSize: [20, 20] }),
       })
         .on('dragend', (e) => {
@@ -62,7 +62,7 @@ export function AreaPicker({ initial, points, onChange }: {
         })
         .addTo(group);
     });
-    // Le rectangle réellement généré : nord du quadrillage, légèrement penché ici.
+    // The rectangle actually generated: grid north, slightly tilted here.
     if (points.length === 2) {
       L.polygon(corners(frameFromCorners(points[0], points[1])).map((c) => [c.lat, c.lon]), {
         color: '#c2410c',
@@ -74,7 +74,7 @@ export function AreaPicker({ initial, points, onChange }: {
   const search = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const query = String(new FormData(e.currentTarget).get('place')).trim();
-    if (query.length < 3) return setMessage('Saisis au moins 3 caractères.');
+    if (query.length < 3) return setMessage('Enter at least 3 characters.');
     setMessage('');
     try {
       const response = await fetch(`${SEARCH}?${new URLSearchParams({ q: query, limit: '5' })}`);
@@ -86,9 +86,9 @@ export function AreaPicker({ initial, points, onChange }: {
         lon: f.geometry.coordinates[0],
         lat: f.geometry.coordinates[1],
       })));
-      if (!features.length) setMessage('Aucun lieu trouvé.');
+      if (!features.length) setMessage('No place found.');
     } catch {
-      setMessage('La recherche ne répond pas.');
+      setMessage('Search is not responding.');
     }
   };
 
@@ -100,8 +100,8 @@ export function AreaPicker({ initial, points, onChange }: {
   return (
     <div className="grid gap-2">
       <form onSubmit={search} className="flex gap-2">
-        <Input name="place" aria-label="Lieu" placeholder="Commune, lieu-dit ou adresse" autoComplete="off" />
-        <Button type="submit" variant="secondary"><Search aria-hidden /> Chercher</Button>
+        <Input name="place" aria-label="Place" placeholder="Town, locality or address" autoComplete="off" />
+        <Button type="submit" variant="secondary"><Search aria-hidden /> Search</Button>
       </form>
       {message && <p className="text-sm text-muted-foreground">{message}</p>}
       {places.length > 0 && (

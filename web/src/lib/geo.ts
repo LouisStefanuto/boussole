@@ -25,17 +25,17 @@ function solve3(m: number[][], v: number[]): [number, number, number] {
   }) as [number, number, number];
 }
 
-/** Transformation affine à partir de 3 points connus. */
+/** Affine transform from 3 known points. */
 export function georefFromAnchors(anchors: Anchor[]): Georef {
-  if (anchors.length !== 3) throw new Error('Il faut exactement 3 points');
+  if (anchors.length !== 3) throw new Error('Exactly 3 points are required');
   const origin: [number, number] = [anchors[0].lat, anchors[0].lon];
   const m = anchors.map((a) => [a.lon - origin[1], a.lat - origin[0], 1]);
-  // Rejette les points confondus ou alignés : la surface du triangle doit compter.
+  // Reject identical or aligned points: the triangle must have a real area.
   const [p, q, r] = m;
   const area = Math.abs(det3(m));
   const side = (u: number[], w: number[]) => Math.hypot(u[0] - w[0], u[1] - w[1]);
   const longest = Math.max(side(p, q), side(q, r), side(p, r));
-  if (!(area > 0.05 * longest * longest)) throw new Error('Les 3 points sont alignés ou confondus');
+  if (!(area > 0.05 * longest * longest)) throw new Error('The 3 points are aligned or identical');
   return {
     origin,
     x: solve3(m, anchors.map((a) => a.x)),
@@ -52,7 +52,7 @@ export function toPixel(g: Georef, lat: number, lon: number): { x: number; y: nu
   };
 }
 
-/** Inverse de `toPixel`. */
+/** Inverse of `toPixel`. */
 export function toLatLon(g: Georef, x: number, y: number): { lat: number; lon: number } {
   const [a, b, c] = g.x;
   const [d, e, f] = g.y;
@@ -63,7 +63,7 @@ export function toLatLon(g: Georef, x: number, y: number): { lat: number; lon: n
   };
 }
 
-/** Longueur en mètres d'un déplacement exprimé en pixels. */
+/** Length in metres of a displacement given in pixels. */
 export function pixelDistance(g: Georef, dx: number, dy: number): number {
   const [a, b] = g.x;
   const [d, e] = g.y;

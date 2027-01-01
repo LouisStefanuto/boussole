@@ -1,5 +1,5 @@
--- Schéma de Boussole. Une « course » est une épreuve (events), un « parcours »
--- est un ordre de bornes (courses).
+-- Boussole schema. A "race" is an event (events), a "course" is an ordered
+-- list of controls (courses).
 
 create table events (
   id          uuid primary key default gen_random_uuid(),
@@ -67,7 +67,7 @@ create table teams (
   unique (event_id, name)
 );
 
--- L'id est créé par le téléphone : renvoyer une validation ne la duplique pas.
+-- The phone creates the id: resending a punch does not duplicate it.
 create table punches (
   id           uuid primary key default gen_random_uuid(),
   team_id      uuid not null references teams on delete cascade,
@@ -91,7 +91,7 @@ create table admins (
   user_id uuid primary key references auth.users on delete cascade
 );
 
--- Empreintes des codes --------------------------------------------------
+-- Code hashes ----------------------------------------------------------
 
 create function set_code_hash() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -105,9 +105,9 @@ end $$;
 create trigger code_hash after insert or update on control_secrets
   for each row execute function set_code_hash();
 
--- Une course en cours ne se modifie plus (carte, bornes, parcours).
--- Pendant la suppression en cascade d'une épreuve, la ligne parente a déjà
--- disparu : rien n'est bloqué.
+-- A running race can no longer be changed (map, controls, courses).
+-- During the cascade deletion of an event, the parent row is already gone:
+-- nothing is blocked.
 
 create function forbid_change_while_running() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -125,7 +125,7 @@ begin
     select status into v_status from events where id = (v_row->>'event_id')::uuid;
   end if;
   if v_status = 'running' then
-    raise exception 'course en cours : modification impossible';
+    raise exception 'race in progress: changes are not allowed';
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
@@ -141,7 +141,7 @@ create trigger frozen before insert or update or delete
 create trigger frozen before insert or update or delete
   on course_controls for each row execute function forbid_change_while_running();
 
--- Droits ----------------------------------------------------------------
+-- Permissions -----------------------------------------------------------
 
 create function is_admin() returns boolean
 language sql stable security definer set search_path = public as
@@ -202,7 +202,7 @@ create policy team_read on positions for select
 create policy team_insert on positions for insert
   with check (team_id in (select id from my_team()));
 
--- Inscription -----------------------------------------------------------
+-- Registration ----------------------------------------------------------
 
 create function create_team(p_invite text, p_name text, p_members text[])
 returns teams
@@ -211,12 +211,12 @@ declare
   v_event uuid;
   v_team  teams;
 begin
-  if auth.uid() is null then raise exception 'non authentifié'; end if;
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
   select id into v_event from events
    where invite_code = upper(trim(p_invite)) and status in ('open', 'running');
-  if v_event is null then raise exception 'inscriptions fermées ou code inconnu'; end if;
+  if v_event is null then raise exception 'registration closed or unknown code'; end if;
   if exists (select 1 from teams where event_id = v_event and lower(name) = lower(trim(p_name))) then
-    raise exception 'ce nom d''équipe est déjà pris';
+    raise exception 'this team name is already taken';
   end if;
   insert into teams (event_id, name, members, join_code, device_user_id)
   values (v_event, trim(p_name), coalesce(p_members, '{}'),
@@ -226,22 +226,22 @@ begin
   return v_team;
 end $$;
 
--- Reprendre une équipe sur un autre téléphone
+-- Take over a team on another phone
 create function join_team(p_join_code text)
 returns teams
 language plpgsql security definer set search_path = public as $$
 declare
   v_team teams;
 begin
-  if auth.uid() is null then raise exception 'non authentifié'; end if;
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
   update teams set device_user_id = auth.uid()
    where join_code = upper(trim(p_join_code))
   returning * into v_team;
-  if v_team.id is null then raise exception 'code d''équipe inconnu'; end if;
+  if v_team.id is null then raise exception 'unknown team code'; end if;
   return v_team;
 end $$;
 
--- Classement : visible par les équipes une fois la course terminée.
+-- Leaderboard: visible to teams once the race is over.
 create function leaderboard(p_event uuid)
 returns table (team_id uuid, team_name text, punched int, total int, duration_s double precision)
 language sql stable security definer set search_path = public as $$
@@ -266,7 +266,7 @@ revoke execute on all functions in schema public from public, anon;
 grant execute on function is_admin(), my_team(), create_team(text, text, text[]),
   join_team(text), leaderboard(uuid) to authenticated;
 
--- Carte (Storage) : bucket privé, un dossier par épreuve ----------------
+-- Map (Storage): private bucket, one folder per event -------------------
 
 insert into storage.buckets (id, name, public) values ('maps', 'maps', false)
 on conflict (id) do nothing;
@@ -278,5 +278,5 @@ create policy maps_team on storage.objects for select to authenticated
   using (bucket_id = 'maps'
          and (storage.foldername(name))[1] in (select event_id::text from public.my_team()));
 
--- Suivi en direct
+-- Live tracking
 alter publication supabase_realtime add table punches, positions, teams;
