@@ -168,6 +168,8 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   const phone = await context.newPage();
   phone.on('pageerror', (e) => errors.push(e.message));
   await phone.goto(`/#/?invite=${invite}`);
+  await phone.getByRole('button', { name: 'Continuer' }).click();
+  await expect(phone.getByRole('heading', { name: eventName })).toBeVisible();
   await phone.getByLabel("Nom de l'équipe").fill('Les Renards');
   await phone.getByLabel(/Coéquipiers/).fill('Ana, Bo');
   await phone.getByRole('button', { name: "Créer l'équipe" }).click();

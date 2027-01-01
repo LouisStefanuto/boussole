@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Brand, Field, Hint, Loading, Message, Page, Panel } from '../components/layout';
-import { createTeam, joinTeam, myTeams } from '../lib/player';
+import { createTeam, findRace, joinTeam, myTeams } from '../lib/player';
 import { allRaces } from '../lib/store';
 import type { Team } from '../lib/types';
 import { TeamScreen } from './TeamScreen';
@@ -86,11 +86,18 @@ export function Player({ hash }: { hash: string }) {
   );
 }
 
+interface Race {
+  invite: string;
+  name: string;
+}
+
+/** Inscription en deux temps : le code de la course, puis l'équipe. */
 function Register({ invite, onDone, onCancel }: {
   invite: string;
   onDone: (team: Team) => void;
   onCancel?: () => void;
 }) {
+  const [race, setRace] = useState<Race | null>(null);
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -102,11 +109,15 @@ function Register({ invite, onDone, onCancel }: {
     setBusy(true);
     setError('');
     try {
-      const team =
-        mode === 'create'
-          ? await createTeam(value('invite'), value('name'), value('members').split(/[,\n]/).map((m) => m.trim()).filter(Boolean))
-          : await joinTeam(value('code'));
-      onDone(team);
+      if (!race) {
+        const code = value('invite').toUpperCase();
+        setRace({ invite: code, name: await findRace(code) });
+      } else if (mode === 'create') {
+        const members = value('members').split(/[,\n]/).map((m) => m.trim()).filter(Boolean);
+        onDone(await createTeam(race.invite, value('name'), members));
+      } else {
+        onDone(await joinTeam(race.invite, value('code')));
+      }
     } catch (err) {
       setError(navigator.onLine ? (err as Error).message : "Il faut du réseau pour s'inscrire.");
     } finally {
@@ -114,22 +125,37 @@ function Register({ invite, onDone, onCancel }: {
     }
   };
 
+  const back = () => {
+    setRace(null);
+    setError('');
+  };
+
   return (
     <Page>
       <Brand>Boussole</Brand>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
-        {([['create', 'Créer une équipe'], ['join', 'Rejoindre une équipe']] as const).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}
-            className={cn('rounded-lg px-2 py-2 text-sm font-medium', mode === id ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
-            {label}
-          </button>
-        ))}
-      </div>
+      {race && (
+        <>
+          <div className="flex items-center justify-between gap-3">
+            <h2>{race.name}</h2>
+            <Button type="button" variant="ghost" size="sm" onClick={back}>Changer de course</Button>
+          </div>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+            {([['create', 'Créer une équipe'], ['join', 'Rejoindre une équipe']] as const).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setError(''); }}
+                className={cn('rounded-lg px-2 py-2 text-sm font-medium', mode === id ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <Panel>
-        <form onSubmit={submit} className="grid gap-4">
-          {mode === 'create' ? (
+        {/* La clé évite qu'une saisie passe d'un formulaire à l'autre. */}
+        <form key={race ? mode : 'race'} onSubmit={submit} className="grid gap-4">
+          {!race ? (
+            <Field label="Code de la course"><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
+          ) : mode === 'create' ? (
             <>
-              <Field label="Code de la course"><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
               <Field label="Nom de l'équipe"><Input name="name" required maxLength={40} autoComplete="off" /></Field>
               <Field label="Coéquipiers (séparés par des virgules)"><Input name="members" autoComplete="off" /></Field>
               <Hint>Un seul téléphone par équipe. Pendant la course, sa position GPS est envoyée à l'organisateur, puis supprimée après l'épreuve.</Hint>
@@ -141,7 +167,7 @@ function Register({ invite, onDone, onCancel }: {
             </>
           )}
           {error && <Message>{error}</Message>}
-          <Button type="submit" disabled={busy}>{mode === 'create' ? "Créer l'équipe" : "Reprendre l'équipe"}</Button>
+          <Button type="submit" disabled={busy}>{!race ? 'Continuer' : mode === 'create' ? "Créer l'équipe" : "Reprendre l'équipe"}</Button>
           {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Annuler</Button>}
         </form>
       </Panel>
