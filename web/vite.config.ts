@@ -18,6 +18,9 @@ export default defineConfig({
         short_name: 'Boussole',
         description: 'Course d’orientation entre amis',
         lang: 'fr',
+        // The id keeps the identity of the apps already installed at `/`.
+        id: '/',
+        start_url: '/#/play',
         display: 'standalone',
         orientation: 'portrait',
         theme_color: '#14532d',

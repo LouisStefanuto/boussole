@@ -4,6 +4,11 @@ repo_url: https://github.com/LouisStefanuto/boussole
 
 theme:
   name: 'material'
+  logo: assets/logo-mark.svg
+  favicon: assets/logo-mark.svg
+  palette:
+    primary: green
+    accent: deep orange
   features:
     - content.code.copy
     - navigation.sections
@@ -103,6 +108,7 @@ plugins:
 
 markdown_extensions:
   - admonition
+  - attr_list
   - pymdownx.details
   - pymdownx.superfences
   - pymdownx.tabbed:
