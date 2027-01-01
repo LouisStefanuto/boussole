@@ -1,4 +1,8 @@
+import { RotateCcw, Save } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Field, Hint, Message, Panel } from '../components/layout';
 import { MapView, useObjectUrl } from '../components/MapView';
 import { georefFromAnchors, metersPerPixel, type Anchor } from '../lib/geo';
 import type { Georef } from '../lib/types';
@@ -84,27 +88,31 @@ export function MapTab({ data, run }: TabProps) {
 
   return (
     <>
-      <form onSubmit={save} className="card">
-        <h3>{data.map ? 'Remplacer la carte' : 'Importer la carte'}</h3>
-        <label>Image (PNG ou JPEG)<input type="file" name="image" accept="image/png,image/jpeg" onChange={(e) => chooseImage(e.target.files?.[0])} /></label>
-        <label>Géoréférencement (.json produit par <code>boussole map</code>, facultatif)<input type="file" name="meta" accept=".json" onChange={(e) => chooseMeta(e.target.files?.[0])} /></label>
-        {file && !meta && (
-          <>
-            <p>Sans fichier : clique 3 points reconnaissables et non alignés, puis saisis leurs coordonnées GPS.</p>
-            <label>Échelle 1 :<input type="number" value={scale} min={500} step={500} onChange={(e) => setScale(Number(e.target.value))} /></label>
-            {points.map((p, i) => (
-              <div className="row" key={i}>
-                <strong>Point {i + 1}</strong>
-                <label>Latitude<input type="number" step="any" required onChange={(e) => setPoint(i, { lat: e.target.valueAsNumber })} /></label>
-                <label>Longitude<input type="number" step="any" required onChange={(e) => setPoint(i, { lon: e.target.valueAsNumber })} /></label>
-              </div>
-            ))}
-            {points.length > 0 && <button type="button" className="secondary small" onClick={() => setPoints([])}>Recommencer les points</button>}
-          </>
-        )}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" disabled={!file || (!meta && !complete)}>Enregistrer la carte</button>
-      </form>
+      <Panel>
+        <form onSubmit={save} className="grid gap-3">
+          <h2>{data.map ? 'Remplacer la carte' : 'Importer la carte'}</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Field label="Image (PNG ou JPEG)"><Input type="file" name="image" accept="image/png,image/jpeg" onChange={(e) => chooseImage(e.target.files?.[0])} /></Field>
+            <Field label={<>Géoréférencement (.json produit par <code>boussole map</code>, facultatif)</>}><Input type="file" name="meta" accept=".json" onChange={(e) => chooseMeta(e.target.files?.[0])} /></Field>
+          </div>
+          {file && !meta && (
+            <>
+              <p>Sans fichier : clique 3 points reconnaissables et non alignés, puis saisis leurs coordonnées GPS.</p>
+              <Field label="Échelle 1 :" className="max-w-40"><Input type="number" value={scale} min={500} step={500} onChange={(e) => setScale(Number(e.target.value))} /></Field>
+              {points.map((p, i) => (
+                <div className="flex flex-wrap items-end gap-2" key={i}>
+                  <strong className="py-3">Point {i + 1}</strong>
+                  <Field label="Latitude"><Input type="number" step="any" required onChange={(e) => setPoint(i, { lat: e.target.valueAsNumber })} /></Field>
+                  <Field label="Longitude"><Input type="number" step="any" required onChange={(e) => setPoint(i, { lon: e.target.valueAsNumber })} /></Field>
+                </div>
+              ))}
+              {points.length > 0 && <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setPoints([])}><RotateCcw aria-hidden /> Recommencer les points</Button>}
+            </>
+          )}
+          {error && <Message>{error}</Message>}
+          <Button type="submit" className="justify-self-start" disabled={!file || (!meta && !complete)}><Save aria-hidden /> Enregistrer la carte</Button>
+        </form>
+      </Panel>
       {file && preview && size && (
         <div className="admin-map">
           <MapView src={preview} width={size.width} height={size.height}
@@ -120,10 +128,10 @@ export function MapTab({ data, run }: TabProps) {
       )}
       {!file && data.map && current && (
         <>
-          <p>
+          <Hint>
             1:{data.map.scale}, environ {Math.round(data.map.width_px * metersPerPixel(data.map.georef))} ×{' '}
             {Math.round(data.map.height_px * metersPerPixel(data.map.georef))} m.
-          </p>
+          </Hint>
           <div className="admin-map"><MapView src={current} width={data.map.width_px} height={data.map.height_px} /></div>
         </>
       )}

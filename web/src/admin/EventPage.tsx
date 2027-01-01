@@ -1,10 +1,15 @@
-import type { Status } from '../lib/types';
+import { cn } from 'cn';
+import { ArrowLeft, Flag, Map as MapIcon, Printer, Radio, Route, Users } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Field, Loading, Message, Page, Panel } from '../components/layout';
 import { check, db, useEventData, type EventData, type Run } from './api';
 import { ControlsTab } from './ControlsTab';
 import { CoursesTab } from './CoursesTab';
 import { LiveTab } from './LiveTab';
 import { MapTab } from './MapTab';
 import { PostersTab } from './PostersTab';
+import { STATUS } from './status';
 import { TeamsTab } from './TeamsTab';
 
 export interface TabProps {
@@ -14,56 +19,63 @@ export interface TabProps {
 }
 
 const TABS = {
-  carte: ['Carte', MapTab],
-  bornes: ['Bornes', ControlsTab],
-  parcours: ['Parcours', CoursesTab],
-  equipes: ['Équipes', TeamsTab],
-  direct: ['Direct', LiveTab],
-  affiches: ['Affiches', PostersTab],
+  carte: ['Carte', MapTab, MapIcon],
+  bornes: ['Bornes', ControlsTab, Flag],
+  parcours: ['Parcours', CoursesTab, Route],
+  equipes: ['Équipes', TeamsTab, Users],
+  direct: ['Direct', LiveTab, Radio],
+  affiches: ['Affiches', PostersTab, Printer],
 } as const;
-
-const STATUS: Record<Status, string> = {
-  draft: 'Brouillon',
-  open: 'Inscriptions ouvertes',
-  running: 'Course en cours',
-  finished: 'Terminée',
-};
 
 export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
   const { data, error, run, reload } = useEventData(eventId);
-  if (!data) return <main className="page">{error || 'Chargement…'}</main>;
+  if (!data) return error ? <Page><Message>{error}</Message></Page> : <Loading />;
   const key = tab && tab in TABS ? (tab as keyof typeof TABS) : 'carte';
   const Tab = TABS[key][1];
   const update = (fields: object) => run(async () => check(await db.from('events').update(fields).eq('id', eventId)));
 
+  const inviteLink = `${location.origin}/#/?invite=${data.event.invite_code}`;
+
   return (
-    <main className="page wide">
-      <div className="no-print">
-        <a href="#/admin">← Toutes les courses</a>
-        <h1>{data.event.name}</h1>
-        <div className="row">
-          <label>
-            État
-            <select value={data.event.status} onChange={(e) => update({ status: e.target.value })}>
-              {Object.entries(STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label>
-            Téléphone de l'organisateur
-            <input type="tel" defaultValue={data.event.contact} onBlur={(e) => e.target.value !== data.event.contact && update({ contact: e.target.value })} />
-          </label>
-          <p>
-            Lien d'inscription : <a href={`#/?invite=${data.event.invite_code}`}>{`${location.origin}/#/?invite=${data.event.invite_code}`}</a>
-          </p>
-        </div>
-        <nav className="tabs">
-          {Object.entries(TABS).map(([id, [label]]) => (
-            <a key={id} href={`#/admin/${eventId}/${id}`} className={id === key ? 'on' : ''}>{label}</a>
+    <Page wide>
+      <div className="grid gap-4 print:hidden">
+        <header className="grid gap-1">
+          <a href="#/admin" className="flex items-center gap-1 justify-self-start text-sm text-muted-foreground hover:text-foreground">
+            <ArrowLeft aria-hidden className="size-4" /> Toutes les courses
+          </a>
+          <h1>{data.event.name}</h1>
+        </header>
+        <Panel>
+          <div className="grid gap-3 md:grid-cols-[14rem_14rem_minmax(0,1fr)] md:items-end">
+            <Field label="État">
+              <NativeSelect value={data.event.status} onChange={(e) => update({ status: e.target.value })}>
+                {Object.entries(STATUS).map(([value, label]) => <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>)}
+              </NativeSelect>
+            </Field>
+            <Field label="Téléphone de l'organisateur">
+              <Input type="tel" defaultValue={data.event.contact} onBlur={(e) => e.target.value !== data.event.contact && update({ contact: e.target.value })} />
+            </Field>
+            <p className="min-w-0 text-sm break-all">
+              <span className="font-medium">Lien d'inscription</span>
+              <a href={`#/?invite=${data.event.invite_code}`} className="block py-1 text-primary underline underline-offset-2">{inviteLink}</a>
+            </p>
+          </div>
+        </Panel>
+        <nav className="flex gap-1 overflow-x-auto border-b">
+          {Object.entries(TABS).map(([id, [label, , Icon]]) => (
+            <a key={id} href={`#/admin/${eventId}/${id}`} aria-current={id === key ? 'page' : undefined}
+              className={cn(
+                'flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium whitespace-nowrap',
+                id === key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Icon aria-hidden className="size-4" /> {label}
+            </a>
           ))}
         </nav>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <Message>{error}</Message>}
       </div>
       <Tab data={data} run={run} reload={reload} />
-    </main>
+    </Page>
   );
 }

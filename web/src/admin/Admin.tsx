@@ -1,7 +1,13 @@
+import { LogOut, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Brand, Field, Loading, Message, Page, Panel } from '../components/layout';
 import type { RaceEvent } from '../lib/types';
 import { check, db, randomInvite } from './api';
 import { EventPage } from './EventPage';
+import { STATUS } from './status';
 
 export default function Admin({ hash }: { hash: string }) {
   const [state, setState] = useState<'loading' | 'out' | 'in'>('loading');
@@ -32,18 +38,20 @@ export default function Admin({ hash }: { hash: string }) {
     else await verify();
   };
 
-  if (state === 'loading') return <main className="page">Chargement…</main>;
+  if (state === 'loading') return <Loading />;
   if (state === 'out') {
     return (
-      <main className="page">
-        <h1>Organisateur</h1>
-        <form onSubmit={login} className="card">
-          <label>E-mail<input name="email" type="email" required autoComplete="username" /></label>
-          <label>Mot de passe<input name="password" type="password" required autoComplete="current-password" /></label>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit">Se connecter</button>
-        </form>
-      </main>
+      <Page className="max-w-sm pt-16">
+        <Brand>Organisateur</Brand>
+        <Panel>
+          <form onSubmit={login} className="grid gap-4">
+            <Field label="E-mail"><Input name="email" type="email" required autoComplete="username" /></Field>
+            <Field label="Mot de passe"><Input name="password" type="password" required autoComplete="current-password" /></Field>
+            {error && <Message>{error}</Message>}
+            <Button type="submit">Se connecter</Button>
+          </form>
+        </Panel>
+      </Page>
     );
   }
   const [, , eventId, tab] = hash.split('/');
@@ -90,26 +98,34 @@ function Events() {
   };
 
   return (
-    <main className="page wide">
-      <h1>Courses</h1>
-      {error && <p className="error" role="alert">{error}</p>}
-      <ul className="list">
+    <Page wide className="max-w-3xl">
+      <div className="flex items-center justify-between gap-3">
+        <Brand>Courses</Brand>
+        <Button type="button" variant="ghost" onClick={() => db.auth.signOut().then(() => location.reload())}>
+          <LogOut aria-hidden /> Se déconnecter
+        </Button>
+      </div>
+      {error && <Message>{error}</Message>}
+      <ul className="grid gap-2">
         {events.map((ev) => (
-          <li key={ev.id} className="card row">
-            <a href={`#/admin/${ev.id}`}>{ev.name}</a>
-            <span className="badge">{ev.status}</span>
-            <code>{ev.invite_code}</code>
-            <button type="button" className="danger small" onClick={() => remove(ev)}>Supprimer</button>
+          <li key={ev.id}>
+            <Panel className="flex-row flex-wrap items-center py-3">
+              <a href={`#/admin/${ev.id}`} className="min-w-0 flex-1 text-base font-semibold text-primary hover:underline">{ev.name}</a>
+              <Badge variant={ev.status === 'running' ? 'default' : 'secondary'}>{STATUS[ev.status]}</Badge>
+              <code className="text-muted-foreground">{ev.invite_code}</code>
+              <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> Supprimer</Button>
+            </Panel>
           </li>
         ))}
       </ul>
-      <form onSubmit={create} className="card">
-        <h3>Nouvelle course</h3>
-        <label>Nom<input name="name" required maxLength={80} /></label>
-        <label>Code d'invitation<input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></label>
-        <button type="submit">Créer la course</button>
-      </form>
-      <button type="button" className="secondary" onClick={() => db.auth.signOut().then(() => location.reload())}>Se déconnecter</button>
-    </main>
+      <Panel>
+        <h2>Nouvelle course</h2>
+        <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <Field label="Nom"><Input name="name" required maxLength={80} /></Field>
+          <Field label="Code d'invitation"><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
+          <Button type="submit"><Plus aria-hidden /> Créer la course</Button>
+        </form>
+      </Panel>
+    </Page>
   );
 }

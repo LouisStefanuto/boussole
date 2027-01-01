@@ -140,7 +140,7 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
 
   await phone.getByRole('button', { name: /la carte et le parcours/ }).click();
   await phone.getByRole('button', { name: 'Autoriser' }).click();
-  await expect(phone.getByTestId('ready')).toHaveText('Prêt ✓');
+  await expect(phone.getByTestId('ready')).toHaveText('Prêt');
   await phone.screenshot({ path: `${shots}/phone-ready.png`, fullPage: true });
 
   // Les bonnes réponses, lues côté serveur.
@@ -158,7 +158,7 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   await expect(phone.getByText('pas la prochaine')).toBeVisible();
   await enter(phone, codes[0], 'Partir');
   await expect(phone.getByTestId('chrono')).toBeVisible();
-  await expect(phone.getByTestId('order')).toHaveText(`${numbers.slice(1, -1).join(' → ')} → ◎`);
+  await expect(phone.getByTestId('order').getByRole('listitem')).toHaveText([...numbers.slice(1, -1).map(String), 'Arrivée']);
   await expect(phone.getByTestId('next')).toHaveText(`Borne ${numbers[1]}`);
   const wrong = ['0000', '0001', '0002', '0003', '0004', '0005'].find((c) => !codes.includes(c))!;
   await enter(phone, wrong, 'Valider');
@@ -172,7 +172,7 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   await expect(phone.getByTestId('pending')).toHaveText('2 à envoyer');
   await phone.screenshot({ path: `${shots}/phone-race.png` });
 
-  await phone.getByRole('button', { name: '🔒 Poche' }).click();
+  await phone.getByRole('button', { name: 'Poche' }).click();
   const unlock = phone.getByRole('button', { name: 'Maintenir pour déverrouiller' });
   await unlock.click({ delay: 1500 });
   await expect(unlock).toBeHidden();
@@ -193,7 +193,8 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   // Suivi en direct, corrections, export.
   await admin.getByRole('link', { name: 'Direct' }).click();
   const row = admin.getByTestId('live-Les Renards');
-  await expect(row).toContainText('5/5 ✓');
+  await expect(row).toContainText('5/5');
+  await expect(row.getByRole('img', { name: 'Arrivée' })).toBeVisible();
   await expect(admin.getByTestId('trace')).toHaveCount(1);
   await admin.screenshot({ path: `${shots}/admin-live.png`, fullPage: true });
   const csv = admin.waitForEvent('download');
@@ -210,7 +211,7 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   await expect(phone.getByRole('heading', { name: 'Classement' })).toBeVisible({ timeout: 30_000 });
 
   // Suppression de la course.
-  await admin.getByRole('link', { name: '← Toutes les courses' }).click();
+  await admin.getByRole('link', { name: 'Toutes les courses' }).click();
   await admin.locator('li', { hasText: eventName }).getByRole('button', { name: 'Supprimer' }).click();
   await expect(admin.getByRole('link', { name: eventName })).toHaveCount(0);
 
