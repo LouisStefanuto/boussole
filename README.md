@@ -7,12 +7,10 @@ map and validate controls with 4-digit codes.
 - **Organiser** (`/#/admin`): races, map, controls, courses, teams, live tracking, posters.
 - **Backend**: Supabase (Postgres, Auth, Storage, Realtime). No server to host.
 
-Two things to know before you start:
-
-- The app's interface is in **French**. This guide quotes button and tab names as
-  they appear on screen, with a translation.
-- The map generator only covers **mainland France**. Elsewhere, you can import
-  your own map image.
+> [!NOTE]
+> The app's interface is in **French**: this guide quotes button and tab names as
+> they appear on screen, with a translation. The map generator only covers
+> **mainland France**; elsewhere, you can import your own map image.
 
 This tutorial takes you from a fresh clone to your first race:
 
@@ -64,8 +62,9 @@ This tutorial takes you from a fresh clone to your first race:
    Open the URL it prints: you are on the player side. Add `/#/admin` to the URL
    to reach the organiser side.
 
-GPS, offline mode and keeping the screen on require HTTPS on a phone, so test
-those on a deployed version.
+> [!NOTE]
+> On a phone, GPS, offline mode and keeping the screen on require HTTPS: test
+> those on a deployed version.
 <!-- --8<-- [end:local] -->
 
 <!-- --8<-- [start:deploy] -->
@@ -98,7 +97,8 @@ commands below from your clone of the repository.
    | `VITE_SUPABASE_URL` | your project URL |
    | `VITE_SUPABASE_ANON_KEY` | the public *anon* or *publishable* key |
 
-   Never use the secret key here: it would be readable by anyone.
+> [!WARNING]
+> Never use the Supabase *secret* key in the web app: anyone could read it.
 <!-- --8<-- [end:deploy] -->
 
 <!-- --8<-- [start:race] -->
@@ -130,6 +130,10 @@ Open `/#/admin` on your site and sign in with your organiser account.
 
 One phone per team. Before the start, while it still has network:
 
+> [!IMPORTANT]
+> Install the app **before** creating the team, and always open it from the home
+> screen.
+
 1. Open the registration link and add the app to the home screen.
 2. Open the app from the home screen and create the team (*Créer une équipe*)
    with the race code, found at the end of the registration link.
@@ -138,9 +142,9 @@ One phone per team. Before the start, while it still has network:
 During the race, keep the app open and bring a spare battery. The organiser sees
 each team's position.
 
-### The day before
-
-A free Supabase project is paused after a week without activity: wake it up.
+> [!TIP]
+> A free Supabase project is paused after a week without activity: wake it up
+> the day before the race.
 <!-- --8<-- [end:race] -->
 
 ## Development

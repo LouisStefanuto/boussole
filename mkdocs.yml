@@ -109,6 +109,9 @@ markdown_extensions:
       alternate_style: true
   - sane_lists
   - tables
+  # GitHub-style alerts (> [!NOTE]), shared with the README
+  - pymdownx.quotes:
+      callouts: true
   - pymdownx.snippets:
       check_paths: true
 

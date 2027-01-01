@@ -31,6 +31,7 @@ docs = [
     "mkdocs-material>=9.7.1",
     "mkdocs-section-index>=0.3.10",
     "mkdocstrings[python]>=1.0.3",
+    "pymdown-extensions>=12.3",
 ]
 
 [project.scripts]
