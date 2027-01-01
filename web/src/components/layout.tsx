@@ -2,7 +2,7 @@
 import { t } from '../i18n';
 import logo from '../landing/logo.svg';
 import { cn } from 'cn';
-import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
+import { CircleAlert, CircleCheck, House, LoaderCircle } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 
@@ -36,6 +36,15 @@ export function Logo() {
     <h1>
       <img src={logo} alt="Boussole" className="h-10" />
     </h1>
+  );
+}
+
+/** Back to the home page at the root of the site. */
+export function HomeLink() {
+  return (
+    <a href="#" title={t.common.home} aria-label={t.common.home} className="rounded-md p-1.5 text-muted-foreground hover:text-foreground">
+      <House aria-hidden className="size-5" />
+    </a>
   );
 }
 

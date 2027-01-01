@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { ArrowLeft, Flag, Map as MapIcon, Printer, Radio, Route, Users } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Field, Loading, Message, Page, Panel } from '../components/layout';
+import { Field, Loading, Message, Page, Panel, HomeLink } from '../components/layout';
 import { check, db, useEventData, type EventData, type Run } from './api';
 import { ControlsTab } from './ControlsTab';
 import { CoursesTab } from './CoursesTab';
@@ -45,7 +45,10 @@ export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
             <a href="#/admin" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
               <ArrowLeft aria-hidden className="size-4" /> {t.admin.allRaces}
             </a>
-            <LanguagePicker />
+            <div className="flex items-center gap-1">
+              <HomeLink />
+              <LanguagePicker />
+            </div>
           </div>
           <h1>{data.event.name}</h1>
         </header>

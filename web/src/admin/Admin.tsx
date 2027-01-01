@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Brand, Field, Loading, Message, Page, Panel } from '../components/layout';
+import { Brand, Field, HomeLink, Loading, Message, Page, Panel } from '../components/layout';
 import type { RaceEvent } from '../lib/types';
 import { check, db, randomInvite } from './api';
 import { EventPage } from './EventPage';
@@ -45,7 +45,10 @@ export default function Admin({ hash }: { hash: string }) {
       <Page className="max-w-sm pt-16">
         <div className="flex items-center justify-between gap-3">
           <Brand>{t.admin.organiser}</Brand>
-          <LanguagePicker />
+          <div className="flex items-center gap-1">
+            <HomeLink />
+            <LanguagePicker />
+          </div>
         </div>
         <Panel>
           <form onSubmit={login} className="grid gap-4">
@@ -105,7 +108,10 @@ function Events() {
     <Page wide className="max-w-3xl">
       <div className="flex items-center justify-between gap-3">
         <Brand>{t.admin.races}</Brand>
-        <LanguagePicker className="ml-auto" />
+        <div className="ml-auto flex items-center gap-1">
+          <HomeLink />
+          <LanguagePicker />
+        </div>
         <Button type="button" variant="ghost" onClick={() => db.auth.signOut().then(() => location.reload())}>
           <LogOut aria-hidden /> {t.admin.signOut}
         </Button>

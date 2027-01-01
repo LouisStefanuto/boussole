@@ -6,6 +6,7 @@ export const fr: Messages = {
   common: {
     loading: 'Chargement…',
     language: 'Langue',
+    home: 'Accueil',
     cancel: 'Annuler',
     save: 'Enregistrer',
     delete: 'Supprimer',
