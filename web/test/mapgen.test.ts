@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { frameFromCorners, frameProblem, georef, inMetropolitanFrance, makeFrame, sizePx, toL93, toWgs84 } from '../src/admin/mapgen/frame';
+import { toShapes } from '../src/admin/mapgen/sources';
 import { contour, contourLevels, mask, smooth } from '../src/admin/mapgen/terrain';
 import { toLatLon, toPixel } from '../src/lib/geo';
 
@@ -67,5 +68,30 @@ describe('terrain and vegetation', () => {
   it('ignores an isolated pixel and keeps a thicket', () => {
     expect(mask(grid(9, 9, (x, y) => (x === 4 && y === 4 ? 10 : 0)), 2.5).some(Boolean)).toBe(false);
     expect(mask(grid(9, 9, (x) => (x < 5 ? 10 : 0)), 2.5)[4 * 9 + 2]).toBe(1);
+  });
+});
+
+describe('BD TOPO', () => {
+  const line = { type: 'LineString', coordinates: [[4.65, 45.01, 300], [4.66, 45.02, 310]] };
+
+  it('tells paths from tracks and roads, and drops what cannot be seen', () => {
+    const road = (properties: object) => ({ geometry: line, properties });
+    const shapes = toShapes('troncon_de_route', [
+      road({ nature: 'Sentier' }),
+      road({ nature: 'Route empierrée' }),
+      road({ nature: 'Route à 1 chaussée', largeur_de_chaussee: 7 }),
+      road({ nature: 'Route à 1 chaussée', position_par_rapport_au_sol: '-1' }),
+      road({ nature: 'Route à 1 chaussée', etat_de_l_objet: 'En projet' }),
+    ]);
+    expect(shapes.map((s) => s.kind)).toEqual(['path', 'track', 'road']);
+    expect(shapes[2].widthM).toBe(7);
+    expect(shapes[0].rings).toEqual([[{ lat: 45.01, lon: 4.65 }, { lat: 45.02, lon: 4.66 }]]);
+  });
+
+  it('keeps one shape per polygon, with its holes', () => {
+    const ring = [[4.65, 45.01], [4.66, 45.01], [4.66, 45.02], [4.65, 45.01]];
+    const geometry = { type: 'MultiPolygon', coordinates: [[ring, ring], [ring]] };
+    const shapes = toShapes('batiment', [{ geometry, properties: {} }]);
+    expect(shapes.map((s) => s.rings.length)).toEqual([2, 1]);
   });
 });

@@ -56,7 +56,7 @@ async function fakeMap(page: Page) {
   };
 }
 
-/** Generates a map from two clicks, without calling IGN or OpenStreetMap. */
+/** Generates a map from two clicks, without calling IGN. */
 async function generateMap(page: Page) {
   const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8c+f/fwAIsAPdUrcCIgAAAABJRU5ErkJggg==', 'base64');
   const cors = { 'access-control-allow-origin': '*' };
@@ -66,15 +66,13 @@ async function generateMap(page: Page) {
       const features = [{ properties: { label: 'Le Crestet' }, geometry: { coordinates: [4.652, 45.0143] } }];
       return route.fulfill({ headers: cors, json: { features } });
     }
+    if (url.pathname.startsWith('/wfs')) return route.fulfill({ headers: cors, json: { features: [] } });
     if (url.pathname !== '/wms-r') return route.fulfill({ headers: cors, contentType: 'image/png', body: tile });
     // A steady slope from west to east.
     const cols = Number(url.searchParams.get('WIDTH'));
     const grid = new Float32Array(cols * Number(url.searchParams.get('HEIGHT'))).map((_, i) => 300 + (i % cols) / 10);
     return route.fulfill({ headers: cors, contentType: 'image/x-bil;bits=32', body: Buffer.from(grid.buffer) });
   });
-  // The main server is down: the mirror takes over.
-  await page.route('https://overpass-api.de/**', (route) => route.abort());
-  await page.route('https://overpass.private.coffee/**', (route) => route.fulfill({ headers: cors, json: { elements: [] } }));
 
   await page.getByLabel('Place', { exact: true }).fill('Le Crestet');
   await page.getByRole('button', { name: 'Search' }).click();
