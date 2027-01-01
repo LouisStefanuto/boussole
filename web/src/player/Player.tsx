@@ -1,4 +1,10 @@
+import { cn } from 'cn';
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Brand, Field, Hint, Loading, Message, Page, Panel } from '../components/layout';
 import { createTeam, joinTeam, myTeams } from '../lib/player';
 import { allRaces } from '../lib/store';
 import type { Team } from '../lib/types';
@@ -44,7 +50,7 @@ export function Player({ hash }: { hash: string }) {
     void load();
   }, [load, active]);
 
-  if (teams === null) return <main className="page">Chargement…</main>;
+  if (teams === null) return <Loading />;
   const current = teams.find((t) => t.id === active) ?? teams[0];
 
   if (!current || adding) {
@@ -65,16 +71,15 @@ export function Player({ hash }: { hash: string }) {
       key={current.id}
       teamId={current.id}
       switcher={
-        <div className="switcher">
-          <label>
-            Course active
-            <select value={current.id} onChange={(e) => select(e.target.value)}>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-            </select>
-          </label>
-          <button type="button" className="secondary" onClick={() => setAdding(true)}>
-            Rejoindre une autre course
-          </button>
+        <div className="grid gap-2 border-b pb-4">
+          <Field label="Course active">
+            <NativeSelect value={current.id} onChange={(e) => select(e.target.value)}>
+              {teams.map((t) => <NativeSelectOption key={t.id} value={t.id}>{t.label}</NativeSelectOption>)}
+            </NativeSelect>
+          </Field>
+          <Button type="button" variant="ghost" size="sm" className="-ml-3 justify-self-start" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> Rejoindre une autre course
+          </Button>
         </div>
       }
     />
@@ -110,30 +115,36 @@ function Register({ invite, onDone, onCancel }: {
   };
 
   return (
-    <main className="page">
-      <h1>Boussole</h1>
-      <div className="tabs">
-        <button type="button" className={mode === 'create' ? 'on' : ''} onClick={() => setMode('create')}>Créer une équipe</button>
-        <button type="button" className={mode === 'join' ? 'on' : ''} onClick={() => setMode('join')}>Rejoindre une équipe</button>
+    <Page>
+      <Brand>Boussole</Brand>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        {([['create', 'Créer une équipe'], ['join', 'Rejoindre une équipe']] as const).map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}
+            className={cn('rounded-lg px-2 py-2 text-sm font-medium', mode === id ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
+            {label}
+          </button>
+        ))}
       </div>
-      <form onSubmit={submit} className="card">
-        {mode === 'create' ? (
-          <>
-            <label>Code de la course<input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></label>
-            <label>Nom de l'équipe<input name="name" required maxLength={40} autoComplete="off" /></label>
-            <label>Coéquipiers (séparés par des virgules)<input name="members" autoComplete="off" /></label>
-            <p className="hint">Un seul téléphone par équipe. Pendant la course, sa position GPS est envoyée à l'organisateur, puis supprimée après l'épreuve.</p>
-          </>
-        ) : (
-          <>
-            <label>Code d'équipe<input name="code" required autoCapitalize="characters" autoComplete="off" /></label>
-            <p className="hint">Sert à reprendre l'équipe sur ce téléphone. L'ancien téléphone ne pourra plus envoyer.</p>
-          </>
-        )}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>{mode === 'create' ? "Créer l'équipe" : "Reprendre l'équipe"}</button>
-        {onCancel && <button type="button" className="secondary" onClick={onCancel}>Annuler</button>}
-      </form>
-    </main>
+      <Panel>
+        <form onSubmit={submit} className="grid gap-4">
+          {mode === 'create' ? (
+            <>
+              <Field label="Code de la course"><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
+              <Field label="Nom de l'équipe"><Input name="name" required maxLength={40} autoComplete="off" /></Field>
+              <Field label="Coéquipiers (séparés par des virgules)"><Input name="members" autoComplete="off" /></Field>
+              <Hint>Un seul téléphone par équipe. Pendant la course, sa position GPS est envoyée à l'organisateur, puis supprimée après l'épreuve.</Hint>
+            </>
+          ) : (
+            <>
+              <Field label="Code d'équipe"><Input name="code" required autoCapitalize="characters" autoComplete="off" /></Field>
+              <Hint>Sert à reprendre l'équipe sur ce téléphone. L'ancien téléphone ne pourra plus envoyer.</Hint>
+            </>
+          )}
+          {error && <Message>{error}</Message>}
+          <Button type="submit" disabled={busy}>{mode === 'create' ? "Créer l'équipe" : "Reprendre l'équipe"}</Button>
+          {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Annuler</Button>}
+        </form>
+      </Panel>
+    </Page>
   );
 }

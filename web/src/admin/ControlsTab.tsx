@@ -1,4 +1,9 @@
+import { Move, Save, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { Field, Hint, Message, Panel } from '../components/layout';
 import { ControlSymbol, mmToPx, PURPLE } from '../components/CourseOverlay';
 import { MapView, useObjectUrl } from '../components/MapView';
 import type { Control, Kind } from '../lib/types';
@@ -13,7 +18,7 @@ export function ControlsTab({ data, run }: TabProps) {
   const [moving, setMoving] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
   const { map, controls, codes } = data;
-  if (!map || !url) return <p>Importe d'abord la carte.</p>;
+  if (!map || !url) return <Hint>Importe d'abord la carte.</Hint>;
 
   // Par défaut : le départ, puis l'arrivée, puis les bornes.
   const newKind: Kind = kind ?? (!controls.some((c) => c.kind === 'start') ? 'start' : !controls.some((c) => c.kind === 'finish') ? 'finish' : 'control');
@@ -77,37 +82,42 @@ export function ControlsTab({ data, run }: TabProps) {
           ))}
         </MapView>
       </div>
-      <aside>
-        <label>
-          Un clic sur la carte ajoute
-          <select value={newKind} onChange={(e) => setKind(e.target.value as Kind)}>
-            {Object.entries(KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-        </label>
-        {moving && <p className="success">Clique le nouvel emplacement.</p>}
+      <aside className="grid content-start gap-3">
+        <Field label="Un clic sur la carte ajoute">
+          <NativeSelect value={newKind} onChange={(e) => setKind(e.target.value as Kind)}>
+            {Object.entries(KINDS).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
+          </NativeSelect>
+        </Field>
+        {moving && <Message tone="success">Clique le nouvel emplacement.</Message>}
         {control && (
-          <form className="card" key={control.id + (codes.get(control.id) ?? '')} onSubmit={save}>
-            <h3>{KINDS[control.kind]} {control.number}</h3>
-            <label>Numéro<input name="number" type="number" min={1} required defaultValue={control.number} /></label>
-            <label>Type
-              <select name="kind" defaultValue={control.kind}>
-                {Object.entries(KINDS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </label>
-            <label>Définition<input name="description" defaultValue={control.description} placeholder="angle du mur, côté sud" /></label>
-            <label>Défi (facultatif)<input name="challenge" defaultValue={control.challenge} /></label>
-            <label>Code à 4 chiffres<input name="code" inputMode="numeric" pattern="[0-9]{4}" required defaultValue={codes.get(control.id)} /></label>
-            <button type="submit">Enregistrer</button>
-            <button type="button" className="secondary" onClick={() => setMoving(true)}>Déplacer</button>
-            <button type="button" className="danger" onClick={remove}>Supprimer</button>
-          </form>
+          <Panel>
+            <form className="grid gap-3" key={control.id + (codes.get(control.id) ?? '')} onSubmit={save}>
+              <h3>{KINDS[control.kind]} {control.number}</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Numéro"><Input name="number" type="number" min={1} required defaultValue={control.number} /></Field>
+                <Field label="Type">
+                  <NativeSelect name="kind" defaultValue={control.kind}>
+                    {Object.entries(KINDS).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
+                  </NativeSelect>
+                </Field>
+              </div>
+              <Field label="Définition"><Input name="description" defaultValue={control.description} placeholder="angle du mur, côté sud" /></Field>
+              <Field label="Défi (facultatif)"><Input name="challenge" defaultValue={control.challenge} /></Field>
+              <Field label="Code à 4 chiffres"><Input name="code" inputMode="numeric" pattern="[0-9]{4}" required defaultValue={codes.get(control.id)} className="font-mono tracking-widest" /></Field>
+              <Button type="submit"><Save aria-hidden /> Enregistrer</Button>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="outline" onClick={() => setMoving(true)}><Move aria-hidden /> Déplacer</Button>
+                <Button type="button" variant="destructive" onClick={remove}><Trash2 aria-hidden /> Supprimer</Button>
+              </div>
+            </form>
+          </Panel>
         )}
-        <ul className="list compact">
+        <ul className="list grid gap-1">
           {controls.map((c) => (
             <li key={c.id}>
-              <button type="button" className={c.id === selected ? 'on' : 'secondary'} onClick={() => setSelected(c.id)}>
+              <Button type="button" variant={c.id === selected ? 'default' : 'outline'} className="h-auto min-h-11 w-full justify-start py-2 text-left whitespace-normal" onClick={() => setSelected(c.id)}>
                 {c.number} · {KINDS[c.kind]} {c.description && `· ${c.description}`}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

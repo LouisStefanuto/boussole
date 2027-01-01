@@ -1,5 +1,8 @@
 // Symboles de parcours en violet : triangle de départ, cercles portant le numéro
 // de la borne, double cercle d'arrivée, traits de liaison dans l'ordre.
+import { cn } from 'cn';
+import { Flag, Triangle } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { metersPerPixel } from '../lib/geo';
 import type { Control, MapInfo } from '../lib/types';
 
@@ -66,18 +69,22 @@ export function ControlSymbol({ control: c, mm, towards, label }: {
 
 export function Definitions({ controls, done }: { controls: Control[]; done?: Set<string> }) {
   return (
-    <table className="definitions">
-      <thead>
-        <tr><th>Borne</th><th>Définition</th></tr>
-      </thead>
-      <tbody>
+    <Table>
+      <TableHeader>
+        <TableRow><TableHead className="w-16">Borne</TableHead><TableHead>Définition</TableHead></TableRow>
+      </TableHeader>
+      <TableBody>
         {controls.map((c) => (
-          <tr key={c.id} className={done?.has(c.id) ? 'done' : ''}>
-            <td>{c.kind === 'start' ? '△' : c.kind === 'finish' ? '◎' : c.number}</td>
-            <td>{c.description}</td>
-          </tr>
+          <TableRow key={c.id} className={cn(done?.has(c.id) && 'opacity-40')}>
+            <TableCell className="font-semibold tabular-nums">
+              {c.kind === 'start' ? <Triangle aria-label="Départ" className="size-4" />
+                : c.kind === 'finish' ? <Flag aria-label="Arrivée" className="size-4" />
+                : c.number}
+            </TableCell>
+            <TableCell className="whitespace-normal">{c.description}</TableCell>
+          </TableRow>
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

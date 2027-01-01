@@ -1,4 +1,8 @@
+import { cn } from 'cn';
+import { CloudCheck, CloudUpload } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
+import { Page, Panel } from '../components/layout';
 import { leaderboard } from '../lib/player';
 import { formatDuration, timing } from '../lib/race';
 import type { StoredRace } from '../lib/store';
@@ -20,40 +24,47 @@ export function Results({ race, switcher, onSync }: {
   }, [event.id, event.status]);
 
   return (
-    <main className="page">
+    <Page>
       {switcher}
-      <h1>Arrivée !</h1>
-      <h2>{team.name}</h2>
-      <p className="chrono big" data-testid="final-time">{formatDuration(finishedAt! - startedAt!)}</p>
-      <p data-testid="pending">{pending ? `${pending} validations à envoyer : retrouve du réseau et garde l'application ouverte.` : 'Résultats envoyés à l’organisateur.'}</p>
-      <div className="card">
-        <h3>Temps de passage</h3>
-        <table>
-          <tbody>
+      <Panel className="items-center bg-primary py-6 text-center text-primary-foreground">
+        <h1>Arrivée !</h1>
+        <h2 className="opacity-80">{team.name}</h2>
+        <p className="text-6xl font-bold tracking-tight tabular-nums" data-testid="final-time">{formatDuration(finishedAt! - startedAt!)}</p>
+      </Panel>
+      <p className={cn('flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium', pending ? 'bg-warning' : 'bg-success/10 text-success')}>
+        {pending ? <CloudUpload aria-hidden className="size-5 shrink-0" /> : <CloudCheck aria-hidden className="size-5 shrink-0" />}
+        <span data-testid="pending">{pending ? `${pending} validations à envoyer : retrouve du réseau et garde l'application ouverte.` : 'Résultats envoyés à l’organisateur.'}</span>
+      </p>
+      <Panel>
+        <h2>Temps de passage</h2>
+        <Table>
+          <TableBody>
             {controls.slice(1).map((c) => {
               const p = race.punches.find((x) => x.control_id === c.id);
               return (
-                <tr key={c.id}>
-                  <td>{c.kind === 'finish' ? 'Arrivée' : `Borne ${c.number}`}</td>
-                  <td>{p ? formatDuration(Date.parse(p.punched_at) - startedAt!) : '—'}</td>
-                </tr>
+                <TableRow key={c.id}>
+                  <TableCell>{c.kind === 'finish' ? 'Arrivée' : `Borne ${c.number}`}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{p ? formatDuration(Date.parse(p.punched_at) - startedAt!) : '—'}</TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Panel>
       {rows.length > 0 && (
-        <div className="card">
-          <h3>Classement</h3>
-          <ol>
-            {rows.map((r) => (
-              <li key={r.team_id}>
-                {r.team_name} : {r.duration_s === null ? `${r.punched}/${r.total} bornes` : formatDuration(r.duration_s * 1000)}
+        <Panel>
+          <h2>Classement</h2>
+          <ol className="grid gap-1">
+            {rows.map((r, i) => (
+              <li key={r.team_id} className={cn('flex items-center gap-3 rounded-lg px-2 py-2', r.team_id === team.id && 'bg-muted font-semibold')}>
+                <span className="grid size-7 place-items-center rounded-full bg-secondary text-sm font-semibold tabular-nums">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate">{r.team_name}</span>
+                <span className="tabular-nums">{r.duration_s === null ? `${r.punched}/${r.total} bornes` : formatDuration(r.duration_s * 1000)}</span>
               </li>
             ))}
           </ol>
-        </div>
+        </Panel>
       )}
-    </main>
+    </Page>
   );
 }

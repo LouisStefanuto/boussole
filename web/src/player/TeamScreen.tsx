@@ -1,4 +1,8 @@
+import { cn } from 'cn';
+import { Circle, CircleCheck, Download, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Hint, Loading, Message, Page, Panel } from '../components/layout';
 import { downloadRace, refresh, sync } from '../lib/player';
 import { timing, tryPunch } from '../lib/race';
 import { forgetRace, loadRace, updateRace, type StoredRace } from '../lib/store';
@@ -81,7 +85,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
     [teamId, reload, synchronise],
   );
 
-  if (race === undefined) return <main className="page">Chargement…</main>;
+  if (race === undefined) return <Loading />;
 
   if (race && started) {
     const { finishedAt } = timing(race.bundle.controls, race.punches);
@@ -93,36 +97,42 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
   }
 
   return (
-    <main className="page">
+    <Page>
       {switcher}
       {race && (
         <>
-          <h1>{race.bundle.event.name}</h1>
-          <h2>{race.bundle.team.name}</h2>
-          <div className="card">
-            <p>Code d'équipe, pour changer de téléphone : <strong data-testid="join-code">{race.bundle.team.join_code}</strong></p>
-            <p className="hint">{race.bundle.team.members.join(', ')}</p>
-          </div>
+          <header className="grid gap-1">
+            <h1>{race.bundle.event.name}</h1>
+            <h2 className="text-muted-foreground">{race.bundle.team.name}</h2>
+          </header>
+          <Panel>
+            <p className="flex items-center justify-between gap-3">
+              <span className="text-sm text-muted-foreground">Code d'équipe, pour changer de téléphone</span>
+              <strong className="font-mono text-2xl tracking-widest" data-testid="join-code">{race.bundle.team.join_code}</strong>
+            </p>
+            <Hint>{race.bundle.team.members.join(', ')}</Hint>
+          </Panel>
         </>
       )}
       <Checklist downloaded={Boolean(race)} />
-      {message && <p className="error" role="alert">{message}</p>}
+      {message && <Message>{message}</Message>}
       {gone && (
-        <button type="button" className="danger" onClick={() => forgetRace(teamId).then(() => location.reload())}>
-          Retirer cette course du téléphone
-        </button>
+        <Button type="button" variant="destructive" onClick={() => forgetRace(teamId).then(() => location.reload())}>
+          <Trash2 aria-hidden /> Retirer cette course du téléphone
+        </Button>
       )}
-      <button type="button" className="secondary" onClick={download} disabled={busy}>
+      <Button type="button" variant={race ? 'outline' : 'default'} onClick={download} disabled={busy}>
+        {race ? <RefreshCw aria-hidden className={cn(busy && 'animate-spin')} /> : <Download aria-hidden />}
         {busy ? 'Téléchargement…' : race ? 'Actualiser la carte et le parcours' : 'Télécharger la carte et le parcours'}
-      </button>
+      </Button>
       {race && (
-        <div className="card">
-          <h3>Départ</h3>
-          <p>À la borne de départ, saisis son code : le chrono démarre et la carte s'affiche.</p>
+        <Panel className="ring-2 ring-accent/40">
+          <h2>Départ</h2>
+          <Hint>À la borne de départ, saisis son code : le chrono démarre et la carte s'affiche.</Hint>
           <CodeForm punch={punch} label="Code du départ" action="Partir" />
-        </div>
+        </Panel>
       )}
-    </main>
+    </Page>
   );
 }
 
@@ -143,19 +153,32 @@ function Checklist({ downloaded }: { downloaded: boolean }) {
 
   const ready = downloaded && offline && gps === 'ok';
   return (
-    <div className="card">
-      <h3 data-testid="ready">{ready ? 'Prêt ✓' : 'Préparation (avec réseau)'}</h3>
-      <ul className="checks">
-        <li className={downloaded ? 'ok' : ''}>Carte et parcours sur le téléphone</li>
-        <li className={offline ? 'ok' : ''}>Application utilisable hors ligne</li>
-        <li className={gps === 'ok' ? 'ok' : ''}>
+    <Panel>
+      <h2 data-testid="ready" className={cn('flex items-center gap-2', ready && 'text-success')}>
+        {ready && <CircleCheck aria-hidden className="size-5" />}
+        {ready ? 'Prêt' : 'Préparation (avec réseau)'}
+      </h2>
+      <ul className="grid gap-2">
+        <Check ok={downloaded}>Carte et parcours sur le téléphone</Check>
+        <Check ok={offline}>Application utilisable hors ligne</Check>
+        <Check ok={gps === 'ok'}>
           GPS autorisé
-          {gps !== 'ok' && <button type="button" className="small" onClick={testGps}>Autoriser</button>}
-          {gps === 'no' && <span className="error"> Refusé : à activer dans les réglages.</span>}
-        </li>
-        <li className={'wakeLock' in navigator ? 'ok' : ''}>Écran maintenu allumé</li>
+          {gps !== 'ok' && <Button type="button" size="sm" className="ml-auto" onClick={testGps}>Autoriser</Button>}
+        </Check>
+        <Check ok={'wakeLock' in navigator}>Écran maintenu allumé</Check>
       </ul>
-      <p className="hint">Ajoute Boussole à l'écran d'accueil et garde l'application ouverte pendant la course. Prévois une batterie externe.</p>
-    </div>
+      {gps === 'no' && <Message>GPS refusé : à activer dans les réglages.</Message>}
+      <Hint>Ajoute Boussole à l'écran d'accueil et garde l'application ouverte pendant la course. Prévois une batterie externe.</Hint>
+    </Panel>
+  );
+}
+
+function Check({ ok, children }: { ok: boolean; children: ReactNode }) {
+  const Icon = ok ? CircleCheck : Circle;
+  return (
+    <li className="flex min-h-9 items-center gap-2">
+      <Icon aria-hidden className={cn('size-5 shrink-0', ok ? 'text-success' : 'text-input')} />
+      {children}
+    </li>
   );
 }

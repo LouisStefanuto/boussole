@@ -1,6 +1,8 @@
 // Carte fixe, nord en haut : on la déplace et on zoome à la main, elle ne
 // tourne pas et ne suit jamais le téléphone.
+import { Maximize, Minus, Plus } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 
 interface Props {
   src: string;
@@ -121,10 +123,10 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
           {children}
         </svg>
       </div>
-      <div className="map-tools">
-        <button type="button" aria-label="Zoomer" onClick={() => zoomCentre(1.5)}>+</button>
-        <button type="button" aria-label="Dézoomer" onClick={() => zoomCentre(1 / 1.5)}>−</button>
-        <button type="button" aria-label="Voir toute la carte" onClick={fit}>⤢</button>
+      <div className="absolute top-2 right-2 grid gap-1.5">
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Zoomer" onClick={() => zoomCentre(1.5)}><Plus aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Dézoomer" onClick={() => zoomCentre(1 / 1.5)}><Minus aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Voir toute la carte" onClick={fit}><Maximize aria-hidden /></Button>
       </div>
     </div>
   );

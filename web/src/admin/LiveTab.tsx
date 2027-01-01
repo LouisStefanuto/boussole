@@ -1,4 +1,9 @@
+import { cn } from 'cn';
+import { Check, Download, Trash2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Message, Panel } from '../components/layout';
 import { MapView, useObjectUrl } from '../components/MapView';
 import { mmToPx, CourseOverlay } from '../components/CourseOverlay';
 import { toPixel } from '../lib/geo';
@@ -104,31 +109,42 @@ export function LiveTab({ data, run }: TabProps) {
 
   return (
     <>
-      {error && <p className="error">{error}</p>}
-      <table>
-        <thead><tr><th>Équipe</th><th>Avancement</th><th>Temps</th><th>Position</th><th>Corrections</th></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.team.id} data-testid={`live-${r.team.name}`}>
-              <td>
-                <button type="button" className="link" style={{ color: r.color }} onClick={() => setFocus(focus === r.team.id ? '' : r.team.id)}>
-                  ● {r.team.name}
-                </button>
-              </td>
-              <td>{r.done}/{r.route.length}{r.finished && ' ✓'}</td>
-              <td>{r.elapsed === null ? '—' : formatDuration(r.elapsed)}</td>
-              <td>{age(r.last)}</td>
-              <td>
-                <button type="button" className="small" onClick={() => validateNext(r.team)} disabled={!r.route.length || r.done === r.route.length}>Valider la suivante</button>
-                <button type="button" className="small" onClick={() => undo(r.team)} disabled={!r.mine.length}>Annuler la dernière</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="row">
-        <button type="button" className="secondary" onClick={exportCsv}>Exporter les résultats (CSV)</button>
-        <button type="button" className="danger" onClick={purge}>Supprimer les positions</button>
+      {error && <Message>{error}</Message>}
+      <Panel>
+        <Table>
+          <TableHeader>
+            <TableRow><TableHead>Équipe</TableHead><TableHead>Avancement</TableHead><TableHead>Temps</TableHead><TableHead>Position</TableHead><TableHead>Corrections</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <TableRow key={r.team.id} data-testid={`live-${r.team.name}`}>
+                <TableCell>
+                  <button type="button" aria-pressed={focus === r.team.id} className={cn('flex items-center gap-2 rounded-md px-2 py-1 font-semibold', focus === r.team.id && 'bg-secondary')} onClick={() => setFocus(focus === r.team.id ? '' : r.team.id)}>
+                    <span aria-hidden className="size-3 rounded-full" style={{ background: r.color }} />
+                    {r.team.name}
+                  </button>
+                </TableCell>
+                <TableCell className="tabular-nums">
+                  <span className="flex items-center gap-1">
+                    {r.done}/{r.route.length}{r.finished && <Check aria-label="Arrivée" className="size-4 text-success" />}
+                  </span>
+                </TableCell>
+                <TableCell className="tabular-nums">{r.elapsed === null ? '—' : formatDuration(r.elapsed)}</TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">{age(r.last)}</TableCell>
+                <TableCell>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => validateNext(r.team)} disabled={!r.route.length || r.done === r.route.length}><Check aria-hidden /> Valider la suivante</Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => undo(r.team)} disabled={!r.mine.length}><Undo2 aria-hidden /> Annuler la dernière</Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Panel>
+      <div className="flex flex-wrap justify-between gap-2">
+        <Button type="button" variant="outline" onClick={exportCsv}><Download aria-hidden /> Exporter les résultats (CSV)</Button>
+        <Button type="button" variant="destructive" onClick={purge}><Trash2 aria-hidden /> Supprimer les positions</Button>
       </div>
       {map && url && (
         <div className="admin-map">
