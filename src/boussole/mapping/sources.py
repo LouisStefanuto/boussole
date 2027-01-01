@@ -1,4 +1,4 @@
-"""Téléchargement des données : LiDAR HD de l'IGN et OpenStreetMap."""
+"""Data download: IGN LiDAR HD and OpenStreetMap."""
 
 import io
 from typing import Any
@@ -19,9 +19,9 @@ Element = dict[str, Any]
 
 
 def fetch_elevation(frame: Frame, model: str, client: httpx.Client) -> Grid:
-    """Altitude (`MNT`) ou hauteur de la végétation et du bâti (`MNH`), à 1 m.
+    """Elevation (`MNT`) or height of vegetation and buildings (`MNH`), at 1 m.
 
-    Les pixels sans donnée valent NaN.
+    Pixels without data are NaN.
     """
     params = {
         "SERVICE": "WMS",
@@ -38,16 +38,16 @@ def fetch_elevation(frame: Frame, model: str, client: httpx.Client) -> Grid:
     response = client.get(IGN_WMS, params=params)
     response.raise_for_status()
     if "tif" not in response.headers.get("content-type", ""):
-        raise RuntimeError(f"Réponse inattendue de l'IGN : {response.text[:300]}")
+        raise RuntimeError(f"Unexpected response from IGN: {response.text[:300]}")
     grid = np.array(Image.open(io.BytesIO(response.content)), dtype=np.float64)
     grid[grid < -1000] = np.nan
     if np.isnan(grid).all():
-        raise RuntimeError("Pas de LiDAR HD sur cette zone.")
+        raise RuntimeError("No LiDAR HD for this area.")
     return grid
 
 
 def fetch_osm(frame: Frame, client: httpx.Client) -> list[Element]:
-    """Bâtiments, chemins, eau et obstacles de l'emprise."""
+    """Buildings, paths, water and barriers within the extent."""
     bbox = ",".join(f"{v:.6f}" for v in frame.bbox_wgs84())
     query = f"""[out:json][timeout:90];
 (way[building]({bbox}); way[highway]({bbox}); way[barrier]({bbox});

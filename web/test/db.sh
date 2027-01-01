@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Lance les tests des droits avec les clés du Supabase local.
+# Runs the permission tests with the local Supabase keys.
 set -e
 cd "$(dirname "$0")/.."
 eval "$(cd .. && npx supabase status -o env 2>/dev/null)"

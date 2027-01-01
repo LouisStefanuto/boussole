@@ -1,8 +1,8 @@
-// Dessin de la carte, avec les couleurs habituelles de la course d'orientation.
-// Reprend src/boussole/mapping/render.py.
+// Map drawing, with the usual orienteering colours.
+// Mirrors src/boussole/mapping/render.py.
 //
-// Jaune : terrain découvert. Blanc : bois. Vert clair : végétation basse.
-// Brun : courbes et routes. Noir : bâti, chemins, murs. Bleu : eau.
+// Yellow: open land. White: woods. Light green: low vegetation.
+// Brown: contours and roads. Black: buildings, paths, walls. Blue: water.
 import { northTilt, pixel, sizePx, type Frame } from './frame';
 import type { Element } from './sources';
 import { contour, contourLevels, mask, smooth, type Grid } from './terrain';
@@ -19,9 +19,9 @@ const NORTH = '#3c5a96';
 
 const LOW_VEGETATION_M = 0.8;
 const CANOPY_M = 2.5;
-const ATTRIBUTION = '© contributeurs OpenStreetMap (ODbL) · LiDAR HD © IGN (Licence Ouverte)';
+const ATTRIBUTION = '© OpenStreetMap contributors (ODbL) · LiDAR HD © IGN (Open Licence)';
 
-// Largeur en mètres des routes ; les autres voies sont des sentiers.
+// Road widths in metres; other ways are paths.
 const ROADS: Record<string, number> = {
   motorway: 10, trunk: 9, primary: 8, secondary: 7, tertiary: 6,
   unclassified: 4.5, residential: 4.5, living_street: 4, pedestrian: 4, service: 3,
@@ -33,7 +33,7 @@ type Point = [number, number];
 export interface MapOptions {
   title: string;
   scale: number;
-  /** Équidistance des courbes, en mètres. */
+  /** Contour interval, in metres. */
   interval: number;
 }
 
@@ -71,7 +71,7 @@ export function render(frame: Frame, ground: Grid, height: Grid, elements: Eleme
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // Courbes de niveau ; une maîtresse toutes les cinq.
+  // Contour lines; one index contour every five.
   const terrain = smooth(ground, 3);
   const [sx, sy] = [size.width / (terrain.cols - 1), size.height / (terrain.rows - 1)];
   for (const level of contourLevels(terrain, options.interval)) {
@@ -112,7 +112,7 @@ export function render(frame: Frame, ground: Grid, height: Grid, elements: Eleme
     if (tags.building && points.length > 2) polygon(points, BUILDING);
   }
 
-  // Lignes du nord géographique, tous les 250 m.
+  // True north lines, every 250 m.
   const shift = Math.tan(northTilt(frame)) * size.height;
   const spacing = 250 / frame.resolution;
   const arrow = 12 * metres(0.6);
@@ -144,7 +144,7 @@ function drawVegetation(ctx: CanvasRenderingContext2D, grid: Grid, size: { width
 
 function drawLegend(ctx: CanvasRenderingContext2D, frame: Frame, size: { width: number; height: number }, { title, scale, interval }: MapOptions) {
   const unit = Math.max(10, Math.floor(size.width / 90));
-  const head = `${title} · 1:${scale} · courbes : ${interval} m · nord en haut`;
+  const head = `${title} · 1:${scale} · contours: ${interval} m · north up`;
   const bar = 100 / frame.resolution;
   const big = `${unit * 1.4}px system-ui, sans-serif`;
   const small = `${unit}px system-ui, sans-serif`;

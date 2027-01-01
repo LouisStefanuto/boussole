@@ -23,7 +23,7 @@ export const saveRace = async (race: StoredRace): Promise<void> => {
 
 export const allRaces = async (): Promise<StoredRace[]> => (await db).getAll('races');
 
-/** Modifie une course dans une seule transaction (synchro et saisie concurrentes). */
+/** Updates a race in a single transaction (sync and input run concurrently). */
 export async function updateRace(
   teamId: string,
   change: (race: StoredRace) => StoredRace,

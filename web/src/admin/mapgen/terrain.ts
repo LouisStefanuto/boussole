@@ -1,4 +1,4 @@
-// Calculs sur les grilles d'altitude et de hauteur (ligne 0 au nord).
+// Computations on elevation and height grids (row 0 is north).
 
 export interface Grid {
   data: Float32Array;
@@ -8,7 +8,7 @@ export interface Grid {
 
 export type Segment = [number, number, number, number];
 
-/** Flou gaussien séparable. Les pixels sans donnée (NaN) prennent la moyenne. */
+/** Separable Gaussian blur. Pixels without data (NaN) take the mean. */
 export function smooth({ data, cols, rows }: Grid, sigma: number): Grid {
   let sum = 0;
   let count = 0;
@@ -43,16 +43,16 @@ export function smooth({ data, cols, rows }: Grid, sigma: number): Grid {
   return { data: pass(pass(filled, 1, 0), 0, 1), cols, rows };
 }
 
-/** Segments de la courbe de niveau `level` (carrés marchants), en cellules. */
+/** Segments of the `level` contour line (marching squares), in cells. */
 export function contour({ data, cols, rows }: Grid, level: number): Segment[] {
   const segments: Segment[] = [];
   for (let y = 0; y < rows - 1; y++) {
     for (let x = 0; x < cols - 1; x++) {
-      const a = data[y * cols + x]; // haut gauche
-      const b = data[y * cols + x + 1]; // haut droit
-      const c = data[(y + 1) * cols + x + 1]; // bas droit
-      const d = data[(y + 1) * cols + x]; // bas gauche
-      // La plupart des cellules ne sont traversées par aucune courbe.
+      const a = data[y * cols + x]; // top left
+      const b = data[y * cols + x + 1]; // top right
+      const c = data[(y + 1) * cols + x + 1]; // bottom right
+      const d = data[(y + 1) * cols + x]; // bottom left
+      // Most cells are not crossed by any contour.
       if (a > level === b > level && b > level === c > level && c > level === d > level) continue;
       const points: [number, number][] = [];
       if (a > level !== b > level) points.push([x + (level - a) / (b - a), y]);
@@ -77,7 +77,7 @@ export function contourLevels({ data }: Grid, interval: number): number[] {
   return levels;
 }
 
-/** Pixels au-dessus du seuil, dépoussiérés par un vote majoritaire sur 5 × 5. */
+/** Pixels above the threshold, despeckled by a 5 × 5 majority vote. */
 export function mask({ data, cols, rows }: Grid, threshold: number): Uint8Array {
   const above = Uint8Array.from(data, (v) => (v > threshold ? 1 : 0));
   const across = new Uint8Array(above.length);

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 
-/* Thème clair unique, très contrasté : l'écran doit rester lisible au soleil. */
+/* Single high-contrast light theme: the screen must stay readable in sunlight. */
 @theme {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --color-background: #f7f9f7;
@@ -14,7 +14,7 @@
   --color-secondary-foreground: #0f1a14;
   --color-muted: #edf2ee;
   --color-muted-foreground: #4b5a50;
-  /* Orange balise : l'action principale du coureur et la prochaine borne. */
+  /* Control-flag orange: the runner's main action and the next control. */
   --color-accent: #c2410c;
   --color-accent-foreground: #ffffff;
   --color-destructive: #b42318;
@@ -37,7 +37,7 @@
   button:not(:disabled), select:not(:disabled), summary { cursor: pointer; }
 }
 
-/* La carte : positionnement calculé par MapView. */
+/* The map: positioning computed by MapView. */
 @layer components {
   .map { position: relative; overflow: hidden; touch-action: none; background: #ddd; width: 100%; height: 100%; user-select: none; -webkit-user-select: none; cursor: grab; }
   .map.pick { cursor: crosshair; }

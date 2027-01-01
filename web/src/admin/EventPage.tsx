@@ -19,18 +19,18 @@ export interface TabProps {
 }
 
 const TABS = {
-  carte: ['Carte', MapTab, MapIcon],
-  bornes: ['Bornes', ControlsTab, Flag],
-  parcours: ['Parcours', CoursesTab, Route],
-  equipes: ['Équipes', TeamsTab, Users],
-  direct: ['Direct', LiveTab, Radio],
-  affiches: ['Affiches', PostersTab, Printer],
+  map: ['Map', MapTab, MapIcon],
+  controls: ['Controls', ControlsTab, Flag],
+  courses: ['Courses', CoursesTab, Route],
+  teams: ['Teams', TeamsTab, Users],
+  live: ['Live', LiveTab, Radio],
+  posters: ['Posters', PostersTab, Printer],
 } as const;
 
 export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
   const { data, error, run, reload } = useEventData(eventId);
   if (!data) return error ? <Page><Message>{error}</Message></Page> : <Loading />;
-  const key = tab && tab in TABS ? (tab as keyof typeof TABS) : 'carte';
+  const key = tab && tab in TABS ? (tab as keyof typeof TABS) : 'map';
   const Tab = TABS[key][1];
   const update = (fields: object) => run(async () => check(await db.from('events').update(fields).eq('id', eventId)));
 
@@ -41,22 +41,22 @@ export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
       <div className="grid gap-4 print:hidden">
         <header className="grid gap-1">
           <a href="#/admin" className="flex items-center gap-1 justify-self-start text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft aria-hidden className="size-4" /> Toutes les courses
+            <ArrowLeft aria-hidden className="size-4" /> All races
           </a>
           <h1>{data.event.name}</h1>
         </header>
         <Panel>
           <div className="grid gap-3 md:grid-cols-[14rem_14rem_minmax(0,1fr)] md:items-end">
-            <Field label="État">
+            <Field label="Status">
               <NativeSelect value={data.event.status} onChange={(e) => update({ status: e.target.value })}>
                 {Object.entries(STATUS).map(([value, label]) => <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>)}
               </NativeSelect>
             </Field>
-            <Field label="Téléphone de l'organisateur">
+            <Field label="Organiser's phone">
               <Input type="tel" defaultValue={data.event.contact} onBlur={(e) => e.target.value !== data.event.contact && update({ contact: e.target.value })} />
             </Field>
             <p className="min-w-0 text-sm break-all">
-              <span className="font-medium">Lien d'inscription</span>
+              <span className="font-medium">Registration link</span>
               <a href={`#/?invite=${data.event.invite_code}`} className="block py-1 text-primary underline underline-offset-2">{inviteLink}</a>
             </p>
           </div>

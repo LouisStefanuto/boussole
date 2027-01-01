@@ -1,4 +1,4 @@
-// Liaison entre le stockage local du téléphone et Supabase.
+// Bridge between the phone's local storage and Supabase.
 import { mergePunches } from './race';
 import * as store from './store';
 import { check, supabase } from './supabase';
@@ -7,17 +7,17 @@ import type { Bundle, Control, LeaderboardRow, MapInfo, RaceEvent, Team } from '
 
 export async function ensureSession(): Promise<void> {
   const { data, error } = await supabase.auth.getSession();
-  // Une erreur passagère ne doit pas créer une nouvelle identité : le téléphone
-  // perdrait son équipe.
+  // A transient error must not create a new identity: the phone would lose its
+  // team.
   if (error) throw new Error(error.message);
   if (!data.session) check(await supabase.auth.signInAnonymously());
 }
 
-/** Nom de la course correspondant au code. */
+/** Name of the race matching the code. */
 export async function findRace(invite: string): Promise<string> {
   await ensureSession();
   const name = check(await supabase.rpc('race_name', { p_invite: invite })) as string | null;
-  if (!name) throw new Error('Code de course inconnu.');
+  if (!name) throw new Error('Unknown race code.');
   return name;
 }
 
@@ -36,7 +36,7 @@ export async function joinTeam(invite: string, joinCode: string): Promise<Team> 
 export async function myTeams(): Promise<Team[]> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return [];
-  // Filtre explicite : un admin connecté ici verrait sinon toutes les équipes.
+  // Explicit filter: an admin signed in here would otherwise see every team.
   return check(
     await supabase.from('teams').select('*').eq('device_user_id', data.session.user.id),
   ) as Team[];
@@ -46,18 +46,18 @@ export type Download =
   | { ready: true }
   | { ready: false; reason: string; gone?: boolean };
 
-/** Télécharge carte et parcours, en gardant les validations déjà faites. */
+/** Downloads the map and course, keeping the punches already made. */
 export async function downloadRace(teamId: string): Promise<Download> {
   const team = check(await supabase.from('teams').select('*').eq('id', teamId).maybeSingle()) as Team | null;
-  if (!team) return { ready: false, gone: true, reason: "Cette équipe n'est plus sur ce téléphone." };
-  if (!team.course_id) return { ready: false, reason: "L'organisateur n'a pas encore attribué de parcours." };
+  if (!team) return { ready: false, gone: true, reason: 'This team is no longer on this phone.' };
+  if (!team.course_id) return { ready: false, reason: 'The organiser has not assigned a course yet.' };
   const event = check(
     await supabase.from('events').select('*').eq('id', team.event_id).single(),
   ) as RaceEvent;
   const map = check(
     await supabase.from('maps').select('*').eq('event_id', team.event_id).maybeSingle(),
   ) as MapInfo | null;
-  if (!map) return { ready: false, reason: "La carte n'est pas encore prête." };
+  if (!map) return { ready: false, reason: 'The map is not ready yet.' };
   const course = check(
     await supabase.from('courses').select('name').eq('id', team.course_id).single(),
   ) as { name: string };
@@ -70,12 +70,12 @@ export async function downloadRace(teamId: string): Promise<Download> {
   ) as unknown as { controls: Control }[];
   const controls = links.map((l) => l.controls);
   if (controls[0]?.kind !== 'start' || controls.at(-1)?.kind !== 'finish') {
-    return { ready: false, reason: 'Le parcours est incomplet (départ ou arrivée manquants).' };
+    return { ready: false, reason: 'The course is incomplete (start or finish missing).' };
   }
   if (controls.some((c) => !c.code_hash)) {
-    return { ready: false, reason: "Des bornes n'ont pas encore de code." };
+    return { ready: false, reason: 'Some controls do not have a code yet.' };
   }
-  // L'image est lourde : on ne la reprend que si elle a changé.
+  // The image is heavy: only download it again if it changed.
   const cached = await store.loadRace(teamId);
   const mapImage =
     cached?.bundle.map.image_path === map.image_path
@@ -86,17 +86,17 @@ export async function downloadRace(teamId: string): Promise<Download> {
   const bundle: Bundle = { team, event, map, courseName: course.name, controls };
   await exclusive(async () => {
     const previous = await store.loadRace(teamId);
-    // Départ pris pendant le téléchargement : le parcours ne change plus.
+    // Started during the download: the course no longer changes.
     if (previous?.punches.some((p) => !p.synced)) return;
     await store.saveRace({ bundle, mapImage, punches: mergePunches(previous?.punches ?? [], remote) });
   });
   return { ready: true };
 }
 
-/** Récupère les corrections de l'admin et l'état de la course. */
+/** Fetches the admin's corrections and the race status. */
 export function refresh(teamId: string): Promise<void> {
-  // Aucun envoi ne doit marquer une validation « envoyée » entre la lecture du
-  // serveur et la fusion, sinon elle disparaîtrait de l'écran.
+  // No upload may mark a punch as "sent" between reading the server and
+  // merging, otherwise it would vanish from the screen.
   return exclusive(() => pull(teamId));
 }
 
@@ -104,7 +104,7 @@ async function pull(teamId: string): Promise<void> {
   const race = await store.loadRace(teamId);
   if (!race) return;
   const team = check(await supabase.from('teams').select('id').eq('id', teamId).maybeSingle());
-  if (!team) return; // équipe reprise ailleurs : on ne touche à rien
+  if (!team) return; // team taken over elsewhere: leave everything as is
   const remote = check(await supabase.from('punches').select('*').eq('team_id', teamId)) as never[];
   const event = check(
     await supabase.from('events').select('*').eq('id', race.bundle.event.id).single(),
@@ -122,14 +122,14 @@ export async function leaderboard(eventId: string): Promise<LeaderboardRow[]> {
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Exécute les échanges avec le serveur l'un après l'autre. */
+/** Runs the exchanges with the server one after the other. */
 function exclusive<T>(task: () => Promise<T>): Promise<T> {
   const result = queue.then(task, task);
   queue = result.catch(() => {});
   return result;
 }
 
-/** Envoie les validations et positions en attente ; un seul envoi à la fois. */
+/** Sends pending punches and positions; one upload at a time. */
 export function sync(): Promise<number> {
   return exclusive(() => flush(
     {

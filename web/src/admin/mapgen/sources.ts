@@ -1,4 +1,4 @@
-// Téléchargement des données : LiDAR HD de l'IGN et OpenStreetMap.
+// Data download: IGN LiDAR HD and OpenStreetMap.
 import { corners, type Frame } from './frame';
 import type { Grid } from './terrain';
 
@@ -11,7 +11,7 @@ export interface Element {
   geometry?: { lat: number; lon: number }[];
 }
 
-/** Altitude (`MNT`) ou hauteur de la végétation et du bâti (`MNH`), à 1 m. */
+/** Elevation (`MNT`) or height of vegetation and buildings (`MNH`), at 1 m. */
 export async function fetchElevation(frame: Frame, model: 'MNT' | 'MNH'): Promise<Grid> {
   const cols = Math.round(frame.widthM);
   const rows = Math.round(frame.heightM);
@@ -21,7 +21,7 @@ export async function fetchElevation(frame: Frame, model: 'MNT' | 'MNH'): Promis
     REQUEST: 'GetMap',
     LAYERS: `IGNF_LIDAR-HD_${model}_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93`,
     STYLES: '',
-    // Nombres bruts sur 32 bits : rien à décoder.
+    // Raw 32-bit numbers: nothing to decode.
     FORMAT: 'image/x-bil;bits=32',
     CRS: 'EPSG:2154',
     BBOX: [frame.xmin, frame.ymin, frame.xmin + frame.widthM, frame.ymin + frame.heightM].join(),
@@ -30,13 +30,13 @@ export async function fetchElevation(frame: Frame, model: 'MNT' | 'MNH'): Promis
   });
   const response = await fetch(`${IGN_WMS}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   const buffer = await response.arrayBuffer();
-  if (!response.ok || buffer.byteLength !== cols * rows * 4) throw new Error('Réponse inattendue de l’IGN.');
+  if (!response.ok || buffer.byteLength !== cols * rows * 4) throw new Error('Unexpected response from IGN.');
   const data = new Float32Array(buffer).map((v) => (v < -1000 ? NaN : v));
-  if (data.every(Number.isNaN)) throw new Error('Pas de LiDAR HD sur cette zone.');
+  if (data.every(Number.isNaN)) throw new Error('No LiDAR HD for this area.');
   return { data, cols, rows };
 }
 
-/** Bâtiments, chemins, eau et obstacles de l'emprise. */
+/** Buildings, paths, water and barriers within the extent. */
 export async function fetchOsm(frame: Frame): Promise<Element[]> {
   const points = corners(frame);
   const lats = points.map((p) => p.lat);
@@ -51,6 +51,6 @@ out geom;`;
     body: new URLSearchParams({ data: query }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error('OpenStreetMap ne répond pas (serveur chargé). Réessaie dans une minute.');
+  if (!response.ok) throw new Error('OpenStreetMap is not responding (server busy). Try again in a minute.');
   return ((await response.json()) as { elements: Element[] }).elements;
 }

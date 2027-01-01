@@ -20,8 +20,8 @@ function App() {
   if (!configured) {
     return (
       <Page>
-        <Brand>Configuration manquante</Brand>
-        <p>Renseigner VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY, puis reconstruire.</p>
+        <Brand>Missing configuration</Brand>
+        <p>Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then rebuild.</p>
       </Page>
     );
   }

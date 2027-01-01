@@ -1,5 +1,5 @@
-// Carte fixe, nord en haut : on la déplace et on zoome à la main, elle ne
-// tourne pas et ne suit jamais le téléphone.
+// Fixed map, north up: pan and zoom by hand; it never rotates nor follows the
+// phone.
 import { Maximize, Minus, Plus } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -8,9 +8,9 @@ interface Props {
   src: string;
   width: number;
   height: number;
-  children?: ReactNode; // SVG, en pixels de l'image
+  children?: ReactNode; // SVG, in image pixels
   onPick?: (x: number, y: number) => void;
-  /** Zone montrée à l'ouverture (bouton ⤢ : toute la carte). */
+  /** Area shown on opening (⤢ button: the whole map). */
   focus?: { x_px: number; y_px: number }[];
 }
 
@@ -26,7 +26,7 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
 
-  /** Centre un rectangle de l'image dans la vue. */
+  /** Centres a rectangle of the image in the view. */
   const show = useCallback((left: number, top: number, w: number, h: number) => {
     const el = box.current;
     if (!el) return;
@@ -36,7 +36,7 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
 
   const fit = useCallback(() => show(0, 0, width, height), [show, width, height]);
 
-  // Une chaîne, pour ne pas recadrer à chaque rendu du chrono.
+  // A string, so the view is not reframed on every timer render.
   const bounds = focus?.length
     ? [
         Math.min(...focus.map((p) => p.x_px)),
@@ -118,15 +118,15 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
       onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
     >
       <div className="map-layer" style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
-        <img src={src} width={width} height={height} alt="Carte de course d'orientation" draggable={false} />
+        <img src={src} width={width} height={height} alt="Orienteering map" draggable={false} />
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
           {children}
         </svg>
       </div>
       <div className="absolute top-2 right-2 grid gap-1.5">
-        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Zoomer" onClick={() => zoomCentre(1.5)}><Plus aria-hidden /></Button>
-        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Dézoomer" onClick={() => zoomCentre(1 / 1.5)}><Minus aria-hidden /></Button>
-        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Voir toute la carte" onClick={fit}><Maximize aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Zoom in" onClick={() => zoomCentre(1.5)}><Plus aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Zoom out" onClick={() => zoomCentre(1 / 1.5)}><Minus aria-hidden /></Button>
+        <Button type="button" variant="outline" size="icon" className="bg-card/95 shadow-sm" aria-label="Show the whole map" onClick={fit}><Maximize aria-hidden /></Button>
       </div>
     </div>
   );

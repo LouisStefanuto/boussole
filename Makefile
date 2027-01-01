@@ -54,7 +54,7 @@ clean: ## Delete all compiled Python files
 	find . -type f -name "*.py[co]" -delete
 	find . -type d -name "__pycache__" -delete
 
-########## Application web ##########
+########## Web app ##########
 
 .PHONY: web-install
 web-install: ## Install web dependencies

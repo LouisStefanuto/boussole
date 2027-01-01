@@ -1,1 +1,1 @@
-"""Génération du fond de carte."""
+"""Base map generation."""

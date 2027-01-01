@@ -1,5 +1,5 @@
-// Tests des droits contre un Supabase local :
-//   npm run test:db   (après `npx supabase start`)
+// Permission tests against a local Supabase:
+//   npm run test:db   (after `npx supabase start`)
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { hashCode } from '../src/lib/race';
@@ -9,7 +9,7 @@ const anon = process.env.SUPABASE_ANON_KEY!;
 const service = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const options = { auth: { persistSession: false } };
 
-describe.skipIf(!url)('droits', () => {
+describe.skipIf(!url)('permissions', () => {
   let root: SupabaseClient;
   let admin: SupabaseClient;
   let alice: SupabaseClient;
@@ -61,12 +61,12 @@ describe.skipIf(!url)('droits', () => {
     ok(await root.storage.from('maps').upload(`${event.id}/map.png`, new Blob(['x'], { type: 'image/png' })));
   }, 60_000);
 
-  it('calcule l’empreinte comme le téléphone', async () => {
+  it('computes the hash like the phone does', async () => {
     const c = ok(await admin.from('controls').select('code_hash').eq('id', ids.a).single());
     expect(c.code_hash).toBe(await hashCode(ids.a, '2222'));
   });
 
-  it('ne montre à une équipe que ses données et son parcours', async () => {
+  it('only shows a team its own data and course', async () => {
     expect(ok(await alice.from('teams').select('id'))).toEqual([{ id: ids.alice }]);
     expect(ok(await alice.from('control_secrets').select('*'))).toEqual([]);
     expect(ok(await alice.from('admins').select('*'))).toEqual([]);
@@ -75,23 +75,23 @@ describe.skipIf(!url)('droits', () => {
     expect(ok(await alice.storage.from('maps').download(`${ids.event}/map.png`))).toBeTruthy();
   });
 
-  it('refuse l’accès sans session', async () => {
+  it('denies access without a session', async () => {
     const nobody = createClient(url!, anon, options);
     expect((await nobody.from('events').select('*')).error).toBeTruthy();
     expect((await nobody.rpc('join_team', { p_invite: invite, p_join_code: 'AAAA' })).error).toBeTruthy();
     expect((await nobody.storage.from('maps').download(`${ids.event}/map.png`)).error).toBeTruthy();
   });
 
-  it('refuse les écritures d’une équipe hors de son périmètre', async () => {
+  it('rejects writes from a team outside its scope', async () => {
     const punch = { control_id: ids.a, code_entered: '2222', punched_at: new Date().toISOString() };
     expect((await bob.from('punches').insert({ ...punch, team_id: ids.alice })).error).toBeTruthy();
-    expect((await bob.from('punches').insert({ ...punch, team_id: ids.bob })).error).toBeTruthy(); // autre parcours
+    expect((await bob.from('punches').insert({ ...punch, team_id: ids.bob })).error).toBeTruthy(); // another course
     expect((await bob.from('events').insert({ name: 'x', invite_code: 'HACK' })).error).toBeTruthy();
     ok(await bob.from('teams').update({ course_id: ids.c1 }).eq('id', ids.bob));
     expect(ok(await admin.from('teams').select('course_id').eq('id', ids.bob).single()).course_id).toBe(ids.c2);
   });
 
-  it('accepte un renvoi sans doublon', async () => {
+  it('accepts a resend without duplicates', async () => {
     const punch = { id: crypto.randomUUID(), team_id: ids.alice, control_id: ids.a, code_entered: '2222', punched_at: new Date().toISOString() };
     const send = () => alice.from('punches').upsert([punch], { onConflict: 'team_id,control_id', ignoreDuplicates: true });
     ok(await send());
@@ -104,34 +104,34 @@ describe.skipIf(!url)('droits', () => {
     expect(ok(await admin.from('positions').select('*').eq('team_id', ids.alice))).toHaveLength(1);
   });
 
-  it('donne le nom d’une course à partir de son code, sauf en préparation', async () => {
+  it('gives a race name from its code, except for drafts', async () => {
     const visitor = await player();
     expect(ok(await visitor.rpc('race_name', { p_invite: invite.toLowerCase() }))).toBe('Test');
-    expect(ok(await visitor.rpc('race_name', { p_invite: 'INCONNU' }))).toBeNull();
+    expect(ok(await visitor.rpc('race_name', { p_invite: 'UNKNOWN' }))).toBeNull();
     ok(await admin.from('events').update({ status: 'draft' }).eq('id', ids.event));
     expect(ok(await visitor.rpc('race_name', { p_invite: invite }))).toBeNull();
     ok(await admin.from('events').update({ status: 'open' }).eq('id', ids.event));
   });
 
-  it('fige la course en cours et ouvre le classement à la fin', async () => {
+  it('freezes a running race and opens the leaderboard at the end', async () => {
     ok(await admin.from('events').update({ status: 'running' }).eq('id', ids.event));
-    expect((await admin.from('controls').update({ x_px: 5 }).eq('id', ids.a)).error?.message).toMatch('course en cours');
+    expect((await admin.from('controls').update({ x_px: 5 }).eq('id', ids.a)).error?.message).toMatch('race in progress');
     expect((await admin.from('course_controls').delete().eq('course_id', ids.c1)).error).toBeTruthy();
     expect(ok(await alice.rpc('leaderboard', { p_event: ids.event }))).toEqual([]);
     ok(await admin.from('events').update({ status: 'finished' }).eq('id', ids.event));
     expect(ok(await alice.rpc('leaderboard', { p_event: ids.event }))).toHaveLength(2);
   });
 
-  it('transfère l’équipe sur un autre téléphone', async () => {
+  it('transfers the team to another phone', async () => {
     const code = ok(await alice.from('teams').select('join_code').single()).join_code;
     const other = await player();
-    expect((await other.rpc('join_team', { p_invite: 'AUTRE', p_join_code: code })).error).toBeTruthy();
+    expect((await other.rpc('join_team', { p_invite: 'OTHER', p_join_code: code })).error).toBeTruthy();
     ok(await other.rpc('join_team', { p_invite: invite.toLowerCase(), p_join_code: code.toLowerCase() }));
     expect(ok(await other.from('punches').select('id'))).toHaveLength(1);
     expect(ok(await alice.from('teams').select('id'))).toEqual([]);
   });
 
-  it('supprime une course même en cours, avec tout ce qui en dépend', async () => {
+  it('deletes a race even while running, with everything that depends on it', async () => {
     ok(await admin.from('events').update({ status: 'running' }).eq('id', ids.event));
     ok(await admin.from('events').delete().eq('id', ids.event));
     expect(ok(await root.from('teams').select('id').eq('event_id', ids.event))).toEqual([]);

@@ -1,4 +1,4 @@
-// GPS et maintien de l'écran allumé. La position n'est jamais montrée au joueur.
+// GPS and screen wake lock. The position is never shown to the player.
 import { useEffect, useState } from 'react';
 import { addPosition } from './store';
 

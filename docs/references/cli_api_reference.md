@@ -1,6 +1,6 @@
 # CLI
 
-Outils de préparation d&#x27;une course d&#x27;orientation.
+Tools to prepare an orienteering race.
 
 **Usage**:
 
@@ -16,14 +16,14 @@ $ [OPTIONS] COMMAND [ARGS]...
 
 **Commands**:
 
-* `map`: Génère map.png et map.json...
+* `map`: Generate map.png and map.json...
 
 ## `map`
 
-Génère map.png et map.json (géoréférencement) à importer dans l&#x27;admin.
+Generate map.png and map.json (georeferencing) to import in the admin.
 
-Les données viennent du LiDAR HD de l&#x27;IGN et d&#x27;OpenStreetMap (France
-métropolitaine). La carte est à vérifier sur le terrain.
+The data comes from IGN LiDAR HD and OpenStreetMap (mainland France).
+Check the map in the field.
 
 **Usage**:
 
@@ -33,13 +33,13 @@ $ map [OPTIONS]
 
 **Options**:
 
-* `--lat <float>`: Latitude du centre.  [required]
-* `--lon <float>`: Longitude du centre.  [required]
-* `--out <path>`: Dossier de sortie.  [default: maps/carte]
-* `--width <float range>`: Largeur en mètres.  [default: 1200; 200&lt;=x&lt;=3000]
-* `--height <float range>`: Hauteur en mètres.  [default: 1200; 200&lt;=x&lt;=3000]
-* `--resolution <float range>`: Mètres par pixel.  [default: 0.5; 0.25&lt;=x&lt;=2]
-* `--scale <int>`: Échelle nominale, pour la taille des symboles.  [default: 4000]
-* `--interval <float range>`: Équidistance des courbes en mètres.  [default: 5; x&gt;=1]
-* `--title <str>`: Titre écrit sur la carte.  [default: Boussole]
+* `--lat <float>`: Latitude of the centre.  [required]
+* `--lon <float>`: Longitude of the centre.  [required]
+* `--out <path>`: Output folder.  [default: maps/map]
+* `--width <float range>`: Width in metres.  [default: 1200; 200&lt;=x&lt;=3000]
+* `--height <float range>`: Height in metres.  [default: 1200; 200&lt;=x&lt;=3000]
+* `--resolution <float range>`: Metres per pixel.  [default: 0.5; 0.25&lt;=x&lt;=2]
+* `--scale <int>`: Nominal scale, for symbol sizes.  [default: 4000]
+* `--interval <float range>`: Contour interval in metres.  [default: 5; x&gt;=1]
+* `--title <str>`: Title written on the map.  [default: Boussole]
 * `--help`: Show this message and exit.

@@ -20,7 +20,7 @@ const buttonVariants = cva(
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
       },
-      // Plus grandes que les valeurs d'origine : l'application s'utilise en marchant.
+      // Larger than the original values: the app is used while walking.
       size: {
         default: "h-11 px-4",
         sm: "h-9 px-3",

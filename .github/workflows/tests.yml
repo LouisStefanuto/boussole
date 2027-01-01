@@ -53,7 +53,7 @@ jobs:
         with:
           version: 3.8.0
       - run: supabase start
-      - name: Tests des droits et parcours complet
+      - name: Permission tests and full journey
         working-directory: web
         run: |
           eval "$(cd .. && supabase status -o env)"

@@ -1,4 +1,4 @@
-// Briques de mise en page communes aux écrans joueurs et organisateur.
+// Layout building blocks shared by the player and organiser screens.
 import { cn } from 'cn';
 import { CircleAlert, CircleCheck, Compass, LoaderCircle } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -22,7 +22,7 @@ export function Loading() {
   return (
     <Page>
       <p className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-        <LoaderCircle aria-hidden className="size-5 animate-spin" /> Chargement…
+        <LoaderCircle aria-hidden className="size-5 animate-spin" /> Loading…
       </p>
     </Page>
   );

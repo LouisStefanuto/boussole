@@ -1,7 +1,7 @@
 [project]
 name = "boussole"
 version = "0.0.1"
-description = "Course d'orientation entre amis, avec les téléphones"
+description = "Orienteering between friends, with phones"
 authors = [
   {name = "Louis Stefanuto", email = "77399925+LouisStefanuto@users.noreply.github.com"}
 ]
@@ -71,7 +71,7 @@ select = [
 ]
 ignore = [
     "D1",  # don't require docstrings, only lint existing ones
-    "D401", # docstrings are written in French
+    "D401", # docstrings may describe rather than command
     "E501" # checks for lines that exceed the specified maximum character length
 ]
 

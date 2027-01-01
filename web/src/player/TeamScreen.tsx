@@ -29,7 +29,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
       setGone(!result.ready && Boolean(result.gone));
       await reload();
     } catch {
-      setMessage('Pas de réseau : impossible de télécharger pour le moment.');
+      setMessage('No network: cannot download right now.');
     } finally {
       setBusy(false);
     }
@@ -39,7 +39,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
     void (async () => {
       await reload();
       const local = await loadRace(teamId);
-      // Avant le départ on actualise ; après, le parcours ne change plus.
+      // Refresh before the start; afterwards the course no longer changes.
       if (!local || !local.punches.length) await download();
     })();
   }, [teamId, reload, download]);
@@ -48,11 +48,11 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
     try {
       await sync();
       const local = await loadRace(teamId);
-      // Avant le départ, suivre les changements de l'organisateur.
+      // Before the start, follow the organiser's changes.
       if (!local?.punches.length) await downloadRace(teamId).then((r) => setMessage(r.ready ? '' : r.reason));
       else await refresh(teamId);
     } catch {
-      // Hors ligne : on réessaiera.
+      // Offline: we will retry.
     }
     await reload();
   }, [teamId, reload]);
@@ -107,7 +107,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
           </header>
           <Panel>
             <p className="flex items-center justify-between gap-3">
-              <span className="text-sm text-muted-foreground">Code d'équipe, pour changer de téléphone</span>
+              <span className="text-sm text-muted-foreground">Team code, to switch phones</span>
               <strong className="font-mono text-2xl tracking-widest" data-testid="join-code">{race.bundle.team.join_code}</strong>
             </p>
             <Hint>{race.bundle.team.members.join(', ')}</Hint>
@@ -118,18 +118,18 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
       {message && <Message>{message}</Message>}
       {gone && (
         <Button type="button" variant="destructive" onClick={() => forgetRace(teamId).then(() => location.reload())}>
-          <Trash2 aria-hidden /> Retirer cette course du téléphone
+          <Trash2 aria-hidden /> Remove this race from the phone
         </Button>
       )}
       <Button type="button" variant={race ? 'outline' : 'default'} onClick={download} disabled={busy}>
         {race ? <RefreshCw aria-hidden className={cn(busy && 'animate-spin')} /> : <Download aria-hidden />}
-        {busy ? 'Téléchargement…' : race ? 'Actualiser la carte et le parcours' : 'Télécharger la carte et le parcours'}
+        {busy ? 'Downloading…' : race ? 'Refresh the map and course' : 'Download the map and course'}
       </Button>
       {race && (
         <Panel className="ring-2 ring-accent/40">
-          <h2>Départ</h2>
-          <Hint>À la borne de départ, saisis son code : le chrono démarre et la carte s'affiche.</Hint>
-          <CodeForm punch={punch} label="Code du départ" action="Partir" />
+          <h2>Start</h2>
+          <Hint>At the start control, enter its code: the timer starts and the map appears.</Hint>
+          <CodeForm punch={punch} label="Start code" action="Start" />
         </Panel>
       )}
     </Page>
@@ -156,19 +156,19 @@ function Checklist({ downloaded }: { downloaded: boolean }) {
     <Panel>
       <h2 data-testid="ready" className={cn('flex items-center gap-2', ready && 'text-success')}>
         {ready && <CircleCheck aria-hidden className="size-5" />}
-        {ready ? 'Prêt' : 'Préparation (avec réseau)'}
+        {ready ? 'Ready' : 'Preparation (with network)'}
       </h2>
       <ul className="grid gap-2">
-        <Check ok={downloaded}>Carte et parcours sur le téléphone</Check>
-        <Check ok={offline}>Application utilisable hors ligne</Check>
+        <Check ok={downloaded}>Map and course on the phone</Check>
+        <Check ok={offline}>App usable offline</Check>
         <Check ok={gps === 'ok'}>
-          GPS autorisé
-          {gps !== 'ok' && <Button type="button" size="sm" className="ml-auto" onClick={testGps}>Autoriser</Button>}
+          GPS allowed
+          {gps !== 'ok' && <Button type="button" size="sm" className="ml-auto" onClick={testGps}>Allow</Button>}
         </Check>
-        <Check ok={'wakeLock' in navigator}>Écran maintenu allumé</Check>
+        <Check ok={'wakeLock' in navigator}>Screen kept on</Check>
       </ul>
-      {gps === 'no' && <Message>GPS refusé : à activer dans les réglages.</Message>}
-      <Hint>Ajoute Boussole à l'écran d'accueil et garde l'application ouverte pendant la course. Prévois une batterie externe.</Hint>
+      {gps === 'no' && <Message>GPS denied: enable it in the settings.</Message>}
+      <Hint>Add Boussole to your home screen and keep the app open during the race. Bring a power bank.</Hint>
     </Panel>
   );
 }

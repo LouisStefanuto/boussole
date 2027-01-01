@@ -1,4 +1,4 @@
-"""Emprise de la carte en Lambert-93 et géoréférencement vers les pixels."""
+"""Map extent in Lambert-93 and georeferencing to pixels."""
 
 from dataclasses import dataclass
 
@@ -11,13 +11,13 @@ _TO_WGS84 = Transformer.from_crs("EPSG:2154", "EPSG:4326", always_xy=True)
 
 @dataclass(frozen=True)
 class Frame:
-    """Rectangle nord-grille en Lambert-93, rendu à une résolution donnée."""
+    """Grid-north rectangle in Lambert-93, rendered at a given resolution."""
 
     xmin: float
     ymin: float
     width_m: float
     height_m: float
-    resolution: float  # mètres par pixel
+    resolution: float  # metres per pixel
 
     @classmethod
     def around(
@@ -28,20 +28,20 @@ class Frame:
         height_m: float,
         resolution: float,
     ) -> "Frame":
-        """Centre le rectangle sur un point GPS."""
+        """Centre the rectangle on a GPS point."""
         x, y = _TO_L93.transform(lon, lat)
         return cls(x - width_m / 2, y - height_m / 2, width_m, height_m, resolution)
 
     @property
     def size(self) -> tuple[int, int]:
-        """Taille de l'image en pixels."""
+        """Image size in pixels."""
         return round(self.width_m / self.resolution), round(
             self.height_m / self.resolution
         )
 
     @property
     def bbox_l93(self) -> tuple[float, float, float, float]:
-        """(xmin, ymin, xmax, ymax) en mètres."""
+        """(xmin, ymin, xmax, ymax) in metres."""
         return (
             self.xmin,
             self.ymin,
@@ -50,7 +50,7 @@ class Frame:
         )
 
     def bbox_wgs84(self) -> tuple[float, float, float, float]:
-        """(sud, ouest, nord, est), pour Overpass."""
+        """(south, west, north, east), for Overpass."""
         xmin, ymin, xmax, ymax = self.bbox_l93
         lons, lats = _TO_WGS84.transform(
             [xmin, xmax, xmin, xmax], [ymin, ymin, ymax, ymax]
@@ -58,7 +58,7 @@ class Frame:
         return min(lats), min(lons), max(lats), max(lons)
 
     def pixels(self, lons: list[float], lats: list[float]) -> list[tuple[float, float]]:
-        """Projette des points GPS dans l'image."""
+        """Project GPS points into the image."""
         xs, ys = _TO_L93.transform(lons, lats)
         top = self.ymin + self.height_m
         return [
@@ -67,14 +67,14 @@ class Frame:
         ]
 
     def grid_convergence(self) -> float:
-        """Angle en degrés entre le nord de la grille et le nord géographique."""
+        """Angle in degrees between grid north and true north."""
         lon, lat = _TO_WGS84.transform(
             self.xmin + self.width_m / 2, self.ymin + self.height_m / 2
         )
         return float(Proj("EPSG:2154").get_factors(lon, lat).meridian_convergence)
 
     def georef(self) -> dict[str, list[float]]:
-        """Calcule la transformation affine lat/lon vers pixels pour l'application."""
+        """Compute the lat/lon to pixels affine transform for the app."""
         width, height = self.size
         corners = [(0.0, float(height)), (float(width), float(height)), (0.0, 0.0)]
         top = self.ymin + self.height_m

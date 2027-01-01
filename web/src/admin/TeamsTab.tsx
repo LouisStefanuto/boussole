@@ -10,7 +10,7 @@ import type { TabProps } from './EventPage';
 export function TeamsTab({ data, run, reload }: TabProps) {
   const { teams, courses } = data;
 
-  // Les inscriptions arrivent pendant que l'onglet est ouvert.
+  // Registrations come in while the tab is open.
   useEffect(() => {
     const timer = setInterval(() => void reload().catch(() => {}), 5000);
     return () => clearInterval(timer);
@@ -19,7 +19,7 @@ export function TeamsTab({ data, run, reload }: TabProps) {
   const assign = (teamId: string, courseId: string) =>
     check_(db.from('teams').update({ course_id: courseId || null }).eq('id', teamId));
 
-  /** Attribue un parcours à chaque équipe qui n'en a pas, en équilibrant. */
+  /** Assigns a course to every team without one, balancing them. */
   const spread = () =>
     run(async () => {
       const load = new Map(courses.map((c) => [c.id, teams.filter((t) => t.course_id === c.id).length]));
@@ -33,12 +33,12 @@ export function TeamsTab({ data, run, reload }: TabProps) {
   return (
     <>
       <Button type="button" className="justify-self-start" onClick={spread} disabled={!courses.length || teams.every((t) => t.course_id)}>
-        <Shuffle aria-hidden /> Répartir les parcours
+        <Shuffle aria-hidden /> Assign courses
       </Button>
       <Panel>
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Équipe</TableHead><TableHead>Coéquipiers</TableHead><TableHead>Code d'équipe</TableHead><TableHead>Parcours</TableHead><TableHead /></TableRow>
+            <TableRow><TableHead>Team</TableHead><TableHead>Teammates</TableHead><TableHead>Team code</TableHead><TableHead>Course</TableHead><TableHead /></TableRow>
           </TableHeader>
           <TableBody>
             {teams.map((t) => (
@@ -47,21 +47,21 @@ export function TeamsTab({ data, run, reload }: TabProps) {
                 <TableCell className="whitespace-normal">{t.members.join(', ')}</TableCell>
                 <TableCell><code>{t.join_code}</code></TableCell>
                 <TableCell className="min-w-40">
-                  <NativeSelect aria-label={`Parcours de ${t.name}`} value={t.course_id ?? ''} onChange={(e) => run(() => assign(t.id, e.target.value))}>
+                  <NativeSelect aria-label={`Course of ${t.name}`} value={t.course_id ?? ''} onChange={(e) => run(() => assign(t.id, e.target.value))}>
                     <NativeSelectOption value="">—</NativeSelectOption>
                     {courses.map((c) => <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>)}
                   </NativeSelect>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button type="button" variant="destructive" size="sm" onClick={() => confirm(`Supprimer l'équipe ${t.name} et ses résultats ?`) && run(() => check_(db.from('teams').delete().eq('id', t.id)))}>
-                    <Trash2 aria-hidden /> Supprimer
+                  <Button type="button" variant="destructive" size="sm" onClick={() => confirm(`Delete team ${t.name} and its results?`) && run(() => check_(db.from('teams').delete().eq('id', t.id)))}>
+                    <Trash2 aria-hidden /> Delete
                   </Button>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        {!teams.length && <Hint>Aucune équipe inscrite. Ouvre les inscriptions et partage le lien.</Hint>}
+        {!teams.length && <Hint>No team registered. Open registration and share the link.</Hint>}
       </Panel>
     </>
   );
