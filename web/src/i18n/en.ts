@@ -73,6 +73,10 @@ export const en = {
     continue: 'Continue',
     create: 'Create the team',
     takeOver: 'Take over the team',
+    notOpen: 'Registration is not open yet.',
+    notOpenHint: 'Keep this link: it will work once the organiser opens registration.',
+    checkAgain: 'Check again',
+    closed: 'Registration is closed. A team already registered can still change phones with its code.',
   },
   team: {
     download: {

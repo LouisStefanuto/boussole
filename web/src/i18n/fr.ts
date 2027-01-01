@@ -73,6 +73,10 @@ export const fr: Messages = {
     continue: 'Continuer',
     create: 'Créer l’équipe',
     takeOver: 'Reprendre l’équipe',
+    notOpen: 'Les inscriptions ne sont pas encore ouvertes.',
+    notOpenHint: 'Gardez ce lien : il fonctionnera dès que l’organisateur ouvrira les inscriptions.',
+    checkAgain: 'Vérifier à nouveau',
+    closed: 'Les inscriptions sont fermées. Une équipe déjà inscrite peut encore changer de téléphone avec son code.',
   },
   team: {
     download: {

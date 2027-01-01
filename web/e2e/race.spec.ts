@@ -201,7 +201,6 @@ test('from creating the race to the results, going offline on the way', async ({
   const phone = await context.newPage();
   phone.on('pageerror', (e) => errors.push(e.message));
   await phone.goto(`/#/?invite=${invite}`);
-  await phone.getByRole('button', { name: 'Continue' }).click();
   await expect(phone.getByRole('heading', { name: eventName })).toBeVisible();
   await phone.getByLabel('Team name').fill('The Foxes');
   await phone.getByLabel(/Teammates/).fill('Ana, Bo');
@@ -290,4 +289,42 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(admin.getByRole('link', { name: eventName })).toHaveCount(0);
 
   expect(errors).toEqual([]);
+});
+
+test('the registration link says when it cannot be used yet, or any more', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('boussole-language', 'en'));
+  const race = async (name: string, status: string) => {
+    const code = `${name}${run}`.toUpperCase();
+    const { error } = await root.from('events').insert({ name: `${name} ${run}`, invite_code: code, status });
+    if (error) throw error;
+    return { code, name: `${name} ${run}` };
+  };
+  const first = await race('First', 'draft');
+  const second = await race('Second', 'finished');
+
+  await page.goto(`/#/?invite=${first.code}`);
+  await expect(page.getByRole('heading', { name: first.name })).toBeVisible();
+  await expect(page.getByText('Registration is not open yet.')).toBeVisible();
+  await expect(page.getByLabel('Team name')).toBeHidden();
+  await root.from('events').update({ status: 'open' }).eq('invite_code', first.code);
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await page.getByLabel('Team name').fill('Owls');
+  await page.getByRole('button', { name: 'Create the team' }).click();
+  await expect(page.getByText('not assigned a course yet')).toBeVisible();
+
+  // A link to another race is not ignored because the phone already has a team.
+  await page.goto(`/#/?invite=${second.code}`);
+  await expect(page.getByRole('heading', { name: second.name })).toBeVisible();
+  await expect(page.getByText('Registration is closed.')).toBeVisible();
+  await expect(page.getByLabel('Team code')).toBeVisible();
+  await expect(page.getByLabel('Team name')).toBeHidden();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('not assigned a course yet')).toBeVisible();
+
+  // The link of the team's own race leads back to it.
+  await page.goto(`/#/?invite=${first.code}`);
+  await expect(page).toHaveURL(/#\/play$/);
+  await expect(page.getByText('not assigned a course yet')).toBeVisible();
+
+  await root.from('events').delete().in('invite_code', [first.code, second.code]);
 });
