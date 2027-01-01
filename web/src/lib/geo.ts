@@ -52,6 +52,17 @@ export function toPixel(g: Georef, lat: number, lon: number): { x: number; y: nu
   };
 }
 
+/** Inverse de `toPixel`. */
+export function toLatLon(g: Georef, x: number, y: number): { lat: number; lon: number } {
+  const [a, b, c] = g.x;
+  const [d, e, f] = g.y;
+  const det = a * e - b * d;
+  return {
+    lat: g.origin[0] + (a * (y - f) - d * (x - c)) / det,
+    lon: g.origin[1] + (e * (x - c) - b * (y - f)) / det,
+  };
+}
+
 /** Longueur en mètres d'un déplacement exprimé en pixels. */
 export function pixelDistance(g: Georef, dx: number, dy: number): number {
   const [a, b] = g.x;
