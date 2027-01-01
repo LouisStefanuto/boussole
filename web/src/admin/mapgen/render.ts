@@ -4,7 +4,7 @@
 // Yellow: open land. White: woods. Light green: low vegetation.
 // Brown: contours and roads. Black: buildings, paths, walls. Blue: water.
 import { northTilt, pixel, sizePx, type Frame } from './frame';
-import type { Element } from './sources';
+import type { Shape } from './sources';
 import { contour, contourLevels, mask, smooth, type Grid } from './terrain';
 
 const YELLOW = '#ffdd9a';
@@ -19,14 +19,10 @@ const NORTH = '#3c5a96';
 
 const LOW_VEGETATION_M = 0.8;
 const CANOPY_M = 2.5;
-const ATTRIBUTION = '© OpenStreetMap contributors (ODbL) · LiDAR HD © IGN (Open Licence)';
+const ATTRIBUTION = 'BD TOPO and LiDAR HD © IGN (Open Licence)';
 
-// Road widths in metres; other ways are paths.
-const ROADS: Record<string, number> = {
-  motorway: 10, trunk: 9, primary: 8, secondary: 7, tertiary: 6,
-  unclassified: 4.5, residential: 4.5, living_street: 4, pedestrian: 4, service: 3,
-};
-const BARRIERS = new Set(['wall', 'retaining_wall', 'city_wall', 'fence', 'hedge']);
+/** Width of a road, in metres, when IGN does not give it. */
+const ROAD_WIDTH_M = 4.5;
 
 type Point = [number, number];
 
@@ -37,7 +33,7 @@ export interface MapOptions {
   interval: number;
 }
 
-export function render(frame: Frame, ground: Grid, height: Grid, elements: Element[], options: MapOptions): HTMLCanvasElement {
+export function render(frame: Frame, ground: Grid, height: Grid, shapes: Shape[], options: MapOptions): HTMLCanvasElement {
   const size = sizePx(frame);
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
@@ -57,11 +53,15 @@ export function render(frame: Frame, ground: Grid, height: Grid, elements: Eleme
     ctx.stroke();
     ctx.setLineDash([]);
   };
-  const polygon = (points: Point[], colour: string) => {
-    path(points);
-    ctx.closePath();
+  /** Fills a polygon, leaving its holes (courtyards, islands) empty. */
+  const polygon = (rings: Point[][], colour: string) => {
+    ctx.beginPath();
+    for (const ring of rings) {
+      ring.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+    }
     ctx.fillStyle = colour;
-    ctx.fill();
+    ctx.fill('evenodd');
     ctx.strokeStyle = BLACK;
     ctx.lineWidth = 1;
     ctx.stroke();
@@ -87,30 +87,22 @@ export function render(frame: Frame, ground: Grid, height: Grid, elements: Eleme
   }
   ctx.lineCap = 'butt';
 
-  const shapes = elements
-    .map((e) => ({ tags: e.tags ?? {}, points: (e.geometry ?? []).map((p) => pixel(frame, p)) }))
-    .filter((s) => s.points.length > 1);
+  const drawn = shapes.map((s) => ({ ...s, rings: s.rings.map((ring) => ring.map((p) => pixel(frame, p))) }));
+  const ofKind = (kind: Shape['kind']) => drawn.filter((s) => s.kind === kind);
 
-  for (const { tags, points } of shapes) {
-    if (tags.natural === 'water' && points.length > 2) polygon(points, BLUE);
-    else if (tags.waterway) line(points, BLUE, metres(2));
-    else if (tags.landuse === 'cemetery') line(points, BLACK, metres(1));
+  for (const { rings } of ofKind('water')) polygon(rings, BLUE);
+  for (const { rings } of ofKind('stream')) line(rings[0], BLUE, metres(2));
+  for (const { rings } of ofKind('cemetery')) line(rings[0], BLACK, metres(1));
+
+  const roads = ofKind('road').map(({ rings, widthM }) => ({ points: rings[0], width: widthM ?? ROAD_WIDTH_M }));
+  for (const { points, width } of roads) line(points, BLACK, metres(width + 1.4));
+  for (const { points, width } of roads) line(points, ROAD, metres(width));
+
+  for (const [kind, dash] of [['track', 8], ['path', 3.5]] as const) {
+    for (const { rings } of ofKind(kind)) line(rings[0], BLACK, metres(1.4), [dash / frame.resolution, 1.5 / frame.resolution]);
   }
-
-  const roads = shapes.filter((s) => s.tags.highway in ROADS);
-  for (const { tags, points } of roads) line(points, BLACK, metres(ROADS[tags.highway] + 1.4));
-  for (const { tags, points } of roads) line(points, ROAD, metres(ROADS[tags.highway]));
-
-  for (const { tags, points } of shapes) {
-    const { highway, barrier } = tags;
-    if (highway && !(highway in ROADS) && highway !== 'proposed') {
-      line(points, BLACK, metres(1.4), [(highway === 'track' ? 8 : 3.5) / frame.resolution, 1.5 / frame.resolution]);
-    } else if (BARRIERS.has(barrier)) line(points, BLACK, metres(1));
-  }
-
-  for (const { tags, points } of shapes) {
-    if (tags.building && points.length > 2) polygon(points, BUILDING);
-  }
+  for (const { rings } of ofKind('barrier')) line(rings[0], BLACK, metres(1));
+  for (const { rings } of ofKind('building')) polygon(rings, BUILDING);
 
   // True north lines, every 250 m.
   const shift = Math.tan(northTilt(frame)) * size.height;
@@ -119,7 +111,7 @@ export function render(frame: Frame, ground: Grid, height: Grid, elements: Eleme
   for (let x = spacing / 2; x < size.width; x += spacing) {
     const top: Point = [x + shift / 2, 0];
     line([[x - shift / 2, size.height], top], NORTH, metres(0.6));
-    polygon([top, [top[0] - arrow / 3, arrow], [top[0] + arrow / 3, arrow]], NORTH);
+    polygon([[top, [top[0] - arrow / 3, arrow], [top[0] + arrow / 3, arrow]]], NORTH);
   }
 
   drawLegend(ctx, frame, size, options);
