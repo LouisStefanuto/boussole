@@ -1,3 +1,5 @@
+import type { Messages } from '../i18n/en';
+import { t } from '../i18n';
 import { cn } from 'cn';
 import { Circle, CircleCheck, Download, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -13,7 +15,8 @@ const SYNC_MS = 15_000;
 
 export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: ReactNode }) {
   const [race, setRace] = useState<StoredRace | null | undefined>(undefined);
-  const [message, setMessage] = useState('');
+  // Why the download is not possible, as a key: it follows the language.
+  const [message, setMessage] = useState<keyof Messages['team']['download'] | ''>('');
   const [busy, setBusy] = useState(false);
   const [gone, setGone] = useState(false);
 
@@ -29,7 +32,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
       setGone(!result.ready && Boolean(result.gone));
       await reload();
     } catch {
-      setMessage('No network: cannot download right now.');
+      setMessage('offline');
     } finally {
       setBusy(false);
     }
@@ -107,7 +110,7 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
           </header>
           <Panel>
             <p className="flex items-center justify-between gap-3">
-              <span className="text-sm text-muted-foreground">Team code, to switch phones</span>
+              <span className="text-sm text-muted-foreground">{t.team.codeToSwitch}</span>
               <strong className="font-mono text-2xl tracking-widest" data-testid="join-code">{race.bundle.team.join_code}</strong>
             </p>
             <Hint>{race.bundle.team.members.join(', ')}</Hint>
@@ -115,21 +118,21 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
         </>
       )}
       <Checklist downloaded={Boolean(race)} />
-      {message && <Message>{message}</Message>}
+      {message && <Message>{t.team.download[message]}</Message>}
       {gone && (
         <Button type="button" variant="destructive" onClick={() => forgetRace(teamId).then(() => location.reload())}>
-          <Trash2 aria-hidden /> Remove this race from the phone
+          <Trash2 aria-hidden /> {t.team.remove}
         </Button>
       )}
       <Button type="button" variant={race ? 'outline' : 'default'} onClick={download} disabled={busy}>
         {race ? <RefreshCw aria-hidden className={cn(busy && 'animate-spin')} /> : <Download aria-hidden />}
-        {busy ? 'Downloading…' : race ? 'Refresh the map and course' : 'Download the map and course'}
+        {busy ? t.team.downloading : race ? t.team.refresh : t.team.downloadMap}
       </Button>
       {race && (
         <Panel className="ring-2 ring-accent/40">
-          <h2>Start</h2>
-          <Hint>At the start control, enter its code: the timer starts and the map appears.</Hint>
-          <CodeForm punch={punch} label="Start code" action="Start" />
+          <h2>{t.team.start}</h2>
+          <Hint>{t.team.startHint}</Hint>
+          <CodeForm punch={punch} label={t.team.startCode} action={t.team.start} />
         </Panel>
       )}
     </Page>
@@ -156,19 +159,19 @@ function Checklist({ downloaded }: { downloaded: boolean }) {
     <Panel>
       <h2 data-testid="ready" className={cn('flex items-center gap-2', ready && 'text-success')}>
         {ready && <CircleCheck aria-hidden className="size-5" />}
-        {ready ? 'Ready' : 'Preparation (with network)'}
+        {ready ? t.team.ready : t.team.preparation}
       </h2>
       <ul className="grid gap-2">
-        <Check ok={downloaded}>Map and course on the phone</Check>
-        <Check ok={offline}>App usable offline</Check>
+        <Check ok={downloaded}>{t.team.mapOnPhone}</Check>
+        <Check ok={offline}>{t.team.usableOffline}</Check>
         <Check ok={gps === 'ok'}>
-          GPS allowed
-          {gps !== 'ok' && <Button type="button" size="sm" className="ml-auto" onClick={testGps}>Allow</Button>}
+          {t.team.gpsAllowed}
+          {gps !== 'ok' && <Button type="button" size="sm" className="ml-auto" onClick={testGps}>{t.team.allow}</Button>}
         </Check>
-        <Check ok={'wakeLock' in navigator}>Screen kept on</Check>
+        <Check ok={'wakeLock' in navigator}>{t.team.screenOn}</Check>
       </ul>
-      {gps === 'no' && <Message>GPS denied: enable it in the settings.</Message>}
-      <Hint>Add Boussole to your home screen and keep the app open during the race. Bring a power bank.</Hint>
+      {gps === 'no' && <Message>{t.team.gpsDenied}</Message>}
+      <Hint>{t.team.homeScreen}</Hint>
     </Panel>
   );
 }

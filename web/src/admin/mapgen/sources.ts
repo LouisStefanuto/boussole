@@ -1,4 +1,5 @@
 // Data download from IGN: LiDAR HD and the BD TOPO vector database.
+import { t } from '../../i18n';
 import { corners, type Frame, type LatLon } from './frame';
 import type { Grid } from './terrain';
 
@@ -50,9 +51,9 @@ export async function fetchElevation(frame: Frame, model: 'MNT' | 'MNH'): Promis
   });
   const response = await fetch(`${IGN_WMS}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   const buffer = await response.arrayBuffer();
-  if (!response.ok || buffer.byteLength !== cols * rows * 4) throw new Error('Unexpected response from IGN.');
+  if (!response.ok || buffer.byteLength !== cols * rows * 4) throw new Error(t.generator.ignUnexpected);
   const data = new Float32Array(buffer).map((v) => (v < -1000 ? NaN : v));
-  if (data.every(Number.isNaN)) throw new Error('No LiDAR HD for this area.');
+  if (data.every(Number.isNaN)) throw new Error(t.generator.noLidar);
   return { data, cols, rows };
 }
 
@@ -108,7 +109,7 @@ async function fetchLayer(layer: string, bbox: string): Promise<Shape[]> {
       SORTBY: 'cleabs',
     });
     const response = await fetch(`${IGN_WFS}?${params}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!response.ok) throw new Error('IGN is not responding. Try again in a minute.');
+    if (!response.ok) throw new Error(t.generator.ignDown);
     page = ((await response.json()) as { features: Feature[] }).features;
     features.push(...page);
   } while (page.length === PAGE_SIZE);

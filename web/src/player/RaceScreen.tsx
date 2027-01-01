@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { cn } from 'cn';
 import { ChevronDown, CloudCheck, CloudUpload, Flag, Lock, MapPin, MapPinOff, Phone, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -9,12 +10,6 @@ import { MapView, useObjectUrl } from '../components/MapView';
 import { useTracking, useWakeLock } from '../lib/device';
 import { formatDuration, nextControl, timing, type PunchResult } from '../lib/race';
 import type { StoredRace } from '../lib/store';
-
-const ERRORS = {
-  wrong: 'Wrong code.',
-  other: 'This control is on your course, but it is not the next one.',
-  done: 'The course is already finished.',
-};
 
 export function useNow(): number {
   const [now, setNow] = useState(Date.now());
@@ -31,7 +26,7 @@ export function CodeForm({ punch, label, action }: {
   action: string;
 }) {
   const [code, setCode] = useState('');
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<PunchResult | null>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -39,10 +34,8 @@ export function CodeForm({ punch, label, action }: {
     if (result.ok) {
       setCode('');
       navigator.vibrate?.(200);
-      setFeedback({ ok: true, text: `Control ${result.control.number} validated.` });
-    } else {
-      setFeedback({ ok: false, text: ERRORS[result.reason] });
     }
+    setFeedback(result);
   };
 
   return (
@@ -53,7 +46,9 @@ export function CodeForm({ punch, label, action }: {
           className="h-14 text-center text-2xl font-semibold tracking-[0.4em] tabular-nums placeholder:text-muted-foreground/40" />
       </Field>
       <Button type="submit" variant="accent" size="lg" disabled={code.length !== 4}>{action}</Button>
-      {feedback && <Message tone={feedback.ok ? 'success' : 'error'} className="col-span-full">{feedback.text}</Message>}
+      {feedback && <Message tone={feedback.ok ? 'success' : 'error'} className="col-span-full">
+        {feedback.ok ? t.race.validated(feedback.control.number) : t.race.errors[feedback.reason]}
+      </Message>}
     </form>
   );
 }
@@ -85,13 +80,13 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
       <header className="flex items-center justify-between gap-2 px-3 py-2 min-[360px]:px-4">
         <strong className="text-3xl min-[360px]:text-4xl font-bold tracking-tight tabular-nums" data-testid="chrono">{time}</strong>
         <p className="grid text-center leading-tight whitespace-nowrap">
-          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next</span>
+          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.race.next}</span>
           <span className="text-xl font-bold text-accent" data-testid="next">
-            {next.kind === 'finish' ? 'To the finish' : `Control ${next.number}`}
+            {next.kind === 'finish' ? t.race.toFinish : t.control(next.number)}
           </span>
         </p>
         <Button type="button" variant="secondary" className="px-3" onClick={() => setLocked(true)}>
-          <Lock aria-hidden /> Pocket
+          <Lock aria-hidden /> {t.race.pocket}
         </Button>
       </header>
       <ol className="mx-auto flex max-w-full shrink-0 gap-1.5 overflow-x-auto px-4 pb-2" data-testid="order">
@@ -103,7 +98,7 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
               c === next && 'border-accent bg-accent text-accent-foreground',
             )}
           >
-            {c.kind === 'finish' ? <><Flag aria-hidden className="size-4" /><span className="sr-only">Finish</span></> : c.number}
+            {c.kind === 'finish' ? <><Flag aria-hidden className="size-4" /><span className="sr-only">{t.kinds.finish}</span></> : c.number}
           </li>
         ))}
       </ol>
@@ -117,14 +112,14 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
       <footer className="grid max-h-[55%] grid-cols-[minmax(0,1fr)] gap-2 overflow-auto px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {challenge && (
           <div className="flex items-center justify-between gap-3 rounded-lg bg-warning px-3 py-2">
-            <p><strong>Challenge:</strong> {challenge}</p>
+            <p><strong>{t.race.challenge}</strong> {challenge}</p>
             <Button type="button" variant="outline" size="sm" onClick={() => setChallenge('')}>OK</Button>
           </div>
         )}
-        <CodeForm punch={punchAndShow} label={`Code of control ${next.number}`} action="Validate" />
+        <CodeForm punch={punchAndShow} label={t.race.codeOf(next.number)} action={t.race.validate} />
         <details className="group">
           <summary className="flex items-center justify-between py-1 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            Control descriptions
+            {t.race.descriptions}
             <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
           </summary>
           <Definitions controls={controls} done={done} />
@@ -132,16 +127,16 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground [&_svg]:size-3.5">
           <span className="flex items-center gap-1">
             {pending ? <CloudUpload aria-hidden /> : <CloudCheck aria-hidden />}
-            <span data-testid="pending">{pending ? `${pending} to send` : 'Everything sent'}</span>
+            <span data-testid="pending">{pending ? t.race.toSend(pending) : t.race.allSent}</span>
           </span>
           <span className="flex items-center gap-1">
             {gps === 'denied' ? <MapPinOff aria-hidden /> : <MapPin aria-hidden />}
-            GPS {gps === 'ok' ? 'on' : gps === 'denied' ? 'denied' : 'waiting'}
+            {t.race.gps[gps === 'ok' ? 'on' : gps === 'denied' ? 'denied' : 'waiting']}
           </span>
-          {!awake && <span className="flex items-center gap-1"><Sun aria-hidden /> Keep the screen on</span>}
+          {!awake && <span className="flex items-center gap-1"><Sun aria-hidden /> {t.race.keepScreenOn}</span>}
           {bundle.event.contact && (
             <a href={`tel:${bundle.event.contact}`} className="flex items-center gap-1 font-semibold text-primary underline underline-offset-2">
-              <Phone aria-hidden /> Call the organiser
+              <Phone aria-hidden /> {t.race.callOrganiser}
             </a>
           )}
         </p>
@@ -162,7 +157,7 @@ function PocketLock({ time, unlock }: { time: string; unlock: () => void }) {
       <button type="button" className="rounded-full border border-neutral-600 px-8 py-5 font-medium active:bg-neutral-800"
         onPointerDown={() => (timer.current = setTimeout(unlock, 1200))}
         onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onContextMenu={(e) => e.preventDefault()}>
-        Hold to unlock
+        {t.race.unlock}
       </button>
     </div>
   );

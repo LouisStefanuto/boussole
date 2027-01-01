@@ -1,5 +1,6 @@
 // Course symbols in purple: start triangle, circles with the control number,
 // double finish circle, legs linking them in order.
+import { t } from '../i18n';
 import { cn } from 'cn';
 import { Flag, Triangle } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -71,14 +72,14 @@ export function Definitions({ controls, done }: { controls: Control[]; done?: Se
   return (
     <Table>
       <TableHeader>
-        <TableRow><TableHead className="w-16">Control</TableHead><TableHead>Description</TableHead></TableRow>
+        <TableRow><TableHead className="w-16">{t.definitions.control}</TableHead><TableHead>{t.definitions.description}</TableHead></TableRow>
       </TableHeader>
       <TableBody>
         {controls.map((c) => (
           <TableRow key={c.id} className={cn(done?.has(c.id) && 'opacity-40')}>
             <TableCell className="font-semibold tabular-nums">
-              {c.kind === 'start' ? <Triangle aria-label="Start" className="size-4" />
-                : c.kind === 'finish' ? <Flag aria-label="Finish" className="size-4" />
+              {c.kind === 'start' ? <Triangle aria-label={t.kinds.start} className="size-4" />
+                : c.kind === 'finish' ? <Flag aria-label={t.kinds.finish} className="size-4" />
                 : c.number}
             </TableCell>
             <TableCell className="whitespace-normal">{c.description}</TableCell>

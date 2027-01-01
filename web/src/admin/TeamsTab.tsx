@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { Shuffle, Trash2 } from 'lucide-react';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
@@ -33,35 +34,35 @@ export function TeamsTab({ data, run, reload }: TabProps) {
   return (
     <>
       <Button type="button" className="justify-self-start" onClick={spread} disabled={!courses.length || teams.every((t) => t.course_id)}>
-        <Shuffle aria-hidden /> Assign courses
+        <Shuffle aria-hidden /> {t.teamsTab.assign}
       </Button>
       <Panel>
         <Table>
           <TableHeader>
-            <TableRow><TableHead>Team</TableHead><TableHead>Teammates</TableHead><TableHead>Team code</TableHead><TableHead>Course</TableHead><TableHead /></TableRow>
+            <TableRow><TableHead>{t.teamsTab.team}</TableHead><TableHead>{t.teamsTab.teammates}</TableHead><TableHead>{t.teamsTab.teamCode}</TableHead><TableHead>{t.teamsTab.course}</TableHead><TableHead /></TableRow>
           </TableHeader>
           <TableBody>
-            {teams.map((t) => (
-              <TableRow key={t.id}>
-                <TableCell className="font-semibold">{t.name}</TableCell>
-                <TableCell className="whitespace-normal">{t.members.join(', ')}</TableCell>
-                <TableCell><code>{t.join_code}</code></TableCell>
+            {teams.map((team) => (
+              <TableRow key={team.id}>
+                <TableCell className="font-semibold">{team.name}</TableCell>
+                <TableCell className="whitespace-normal">{team.members.join(', ')}</TableCell>
+                <TableCell><code>{team.join_code}</code></TableCell>
                 <TableCell className="min-w-40">
-                  <NativeSelect aria-label={`Course of ${t.name}`} value={t.course_id ?? ''} onChange={(e) => run(() => assign(t.id, e.target.value))}>
+                  <NativeSelect aria-label={t.teamsTab.courseOf(team.name)} value={team.course_id ?? ''} onChange={(e) => run(() => assign(team.id, e.target.value))}>
                     <NativeSelectOption value="">—</NativeSelectOption>
                     {courses.map((c) => <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>)}
                   </NativeSelect>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button type="button" variant="destructive" size="sm" onClick={() => confirm(`Delete team ${t.name} and its results?`) && run(() => check_(db.from('teams').delete().eq('id', t.id)))}>
-                    <Trash2 aria-hidden /> Delete
+                  <Button type="button" variant="destructive" size="sm" onClick={() => confirm(t.teamsTab.confirmDelete(team.name)) && run(() => check_(db.from('teams').delete().eq('id', team.id)))}>
+                    <Trash2 aria-hidden /> {t.common.delete}
                   </Button>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-        {!teams.length && <Hint>No team registered. Open registration and share the link.</Hint>}
+        {!teams.length && <Hint>{t.teamsTab.none}</Hint>}
       </Panel>
     </>
   );

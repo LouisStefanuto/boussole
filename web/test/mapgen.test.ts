@@ -42,8 +42,8 @@ describe('extent', () => {
   });
 
   it('limits the area size and the image size', () => {
-    expect(frameProblem(makeFrame(0, 0, 150, 500))).toMatch('too small');
-    expect(frameProblem(makeFrame(0, 0, 3500, 500))).toMatch('too large');
+    expect(frameProblem(makeFrame(0, 0, 150, 500))).toMatch('trop petite');
+    expect(frameProblem(makeFrame(0, 0, 3500, 500))).toMatch('trop grande');
     expect(sizePx(makeFrame(0, 0, 3000, 3000)).width).toBe(3200);
     expect(inMetropolitanFrance({ lat: -21, lon: 55 })).toBe(false);
   });

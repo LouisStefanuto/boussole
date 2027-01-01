@@ -1,3 +1,4 @@
+import { t, useLanguage } from './i18n';
 import { StrictMode, lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
@@ -17,11 +18,12 @@ function App() {
     addEventListener('hashchange', update);
     return () => removeEventListener('hashchange', update);
   }, []);
+  useLanguage();
   if (!configured) {
     return (
       <Page>
-        <Brand>Missing configuration</Brand>
-        <p>Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, then rebuild.</p>
+        <Brand>{t.common.missingConfig}</Brand>
+        <p>{t.common.missingConfigHint}</p>
       </Page>
     );
   }

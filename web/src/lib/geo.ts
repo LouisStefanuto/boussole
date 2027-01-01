@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { Georef } from './types';
 
 export interface Anchor {
@@ -27,7 +28,7 @@ function solve3(m: number[][], v: number[]): [number, number, number] {
 
 /** Affine transform from 3 known points. */
 export function georefFromAnchors(anchors: Anchor[]): Georef {
-  if (anchors.length !== 3) throw new Error('Exactly 3 points are required');
+  if (anchors.length !== 3) throw new Error(t.mapTab.threeRequired);
   const origin: [number, number] = [anchors[0].lat, anchors[0].lon];
   const m = anchors.map((a) => [a.lon - origin[1], a.lat - origin[0], 1]);
   // Reject identical or aligned points: the triangle must have a real area.
@@ -35,7 +36,7 @@ export function georefFromAnchors(anchors: Anchor[]): Georef {
   const area = Math.abs(det3(m));
   const side = (u: number[], w: number[]) => Math.hypot(u[0] - w[0], u[1] - w[1]);
   const longest = Math.max(side(p, q), side(q, r), side(p, r));
-  if (!(area > 0.05 * longest * longest)) throw new Error('The 3 points are aligned or identical');
+  if (!(area > 0.05 * longest * longest)) throw new Error(t.mapTab.aligned);
   return {
     origin,
     x: solve3(m, anchors.map((a) => a.x)),

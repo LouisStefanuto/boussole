@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminClient as db, check } from '../lib/supabase';
 import type { Control, Course, MapInfo, RaceEvent, Team } from '../lib/types';
 
@@ -57,8 +57,13 @@ export function useEventData(id: string) {
   const [data, setData] = useState<EventData | null>(null);
   const [error, setError] = useState('');
 
+  const latest = useRef(0);
+
   const reload = useCallback(async () => {
+    const mine = ++latest.current;
     const next = await loadEvent(id);
+    // A reload started later has fresher data, even if it finished first.
+    if (mine !== latest.current) return;
     setData((previous) =>
       previous?.map?.image_path === next.map?.image_path && previous?.mapImage
         ? { ...next, mapImage: previous.mapImage }

@@ -67,6 +67,8 @@ export interface Position {
   lat: number;
   lon: number;
   accuracy_m: number | null;
+  /** Set by the server. */
+  received_at?: string;
 }
 
 /** Everything needed to race offline. */

@@ -1,3 +1,5 @@
+import { LanguagePicker } from '../components/LanguagePicker';
+import { t } from '../i18n';
 import { cn } from 'cn';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -72,14 +74,15 @@ export function Player({ hash }: { hash: string }) {
       teamId={current.id}
       switcher={
         <div className="grid gap-2 border-b pb-4">
-          <Field label="Active race">
+          <Field label={t.register.activeRace}>
             <NativeSelect value={current.id} onChange={(e) => select(e.target.value)}>
               {teams.map((t) => <NativeSelectOption key={t.id} value={t.id}>{t.label}</NativeSelectOption>)}
             </NativeSelect>
           </Field>
           <Button type="button" variant="ghost" size="sm" className="-ml-3 justify-self-start" onClick={() => setAdding(true)}>
-            <Plus aria-hidden /> Join another race
+            <Plus aria-hidden /> {t.register.joinAnother}
           </Button>
+          <LanguagePicker className="justify-self-end" />
         </div>
       }
     />
@@ -119,7 +122,7 @@ function Register({ invite, onDone, onCancel }: {
         onDone(await joinTeam(race.invite, value('code')));
       }
     } catch (err) {
-      setError(navigator.onLine ? (err as Error).message : 'You need a network connection to register.');
+      setError(navigator.onLine ? (err as Error).message : t.register.offline);
     } finally {
       setBusy(false);
     }
@@ -132,15 +135,18 @@ function Register({ invite, onDone, onCancel }: {
 
   return (
     <Page>
-      <Brand>Boussole</Brand>
+      <div className="flex items-center justify-between gap-3">
+        <Brand>Boussole</Brand>
+        <LanguagePicker />
+      </div>
       {race && (
         <>
           <div className="flex items-center justify-between gap-3">
             <h2>{race.name}</h2>
-            <Button type="button" variant="ghost" size="sm" onClick={back}>Change race</Button>
+            <Button type="button" variant="ghost" size="sm" onClick={back}>{t.register.changeRace}</Button>
           </div>
           <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
-            {([['create', 'Create a team'], ['join', 'Join a team']] as const).map(([id, label]) => (
+            {([['create', t.register.createTab], ['join', t.register.joinTab]] as const).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={mode === id} onClick={() => { setMode(id); setError(''); }}
                 className={cn('rounded-lg px-2 py-2 text-sm font-medium', mode === id ? 'bg-card shadow-sm' : 'text-muted-foreground')}>
                 {label}
@@ -153,22 +159,22 @@ function Register({ invite, onDone, onCancel }: {
         {/* The key stops input from carrying over between forms. */}
         <form key={race ? mode : 'race'} onSubmit={submit} className="grid gap-4">
           {!race ? (
-            <Field label="Race code"><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
+            <Field label={t.register.raceCode}><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
           ) : mode === 'create' ? (
             <>
-              <Field label="Team name"><Input name="name" required maxLength={40} autoComplete="off" /></Field>
-              <Field label="Teammates (comma-separated)"><Input name="members" autoComplete="off" /></Field>
-              <Hint>One phone per team. During the race, its GPS position is sent to the organiser, then deleted after the event.</Hint>
+              <Field label={t.register.teamName}><Input name="name" required maxLength={40} autoComplete="off" /></Field>
+              <Field label={t.register.teammates}><Input name="members" autoComplete="off" /></Field>
+              <Hint>{t.register.onePhone}</Hint>
             </>
           ) : (
             <>
-              <Field label="Team code"><Input name="code" required autoCapitalize="characters" autoComplete="off" /></Field>
-              <Hint>Takes the team over on this phone. The old phone will no longer be able to send.</Hint>
+              <Field label={t.register.teamCode}><Input name="code" required autoCapitalize="characters" autoComplete="off" /></Field>
+              <Hint>{t.register.takeOverHint}</Hint>
             </>
           )}
           {error && <Message>{error}</Message>}
-          <Button type="submit" disabled={busy}>{!race ? 'Continue' : mode === 'create' ? 'Create the team' : 'Take over the team'}</Button>
-          {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>}
+          <Button type="submit" disabled={busy}>{!race ? t.register.continue : mode === 'create' ? t.register.create : t.register.takeOver}</Button>
+          {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>}
         </form>
       </Panel>
     </Page>

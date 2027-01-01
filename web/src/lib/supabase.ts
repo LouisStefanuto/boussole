@@ -1,3 +1,4 @@
+import { serverMessage } from '../i18n';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -15,6 +16,6 @@ export const adminClient = createClient(url || 'http://localhost', key || 'missi
 });
 
 export function check<T>(result: { data: T; error: { message: string } | null }): T {
-  if (result.error) throw new Error(result.error.message);
+  if (result.error) throw new Error(serverMessage(result.error.message));
   return result.data;
 }
