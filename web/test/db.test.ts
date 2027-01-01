@@ -78,7 +78,7 @@ describe.skipIf(!url)('droits', () => {
   it('refuse l’accès sans session', async () => {
     const nobody = createClient(url!, anon, options);
     expect((await nobody.from('events').select('*')).error).toBeTruthy();
-    expect((await nobody.rpc('join_team', { p_join_code: 'AAAA' })).error).toBeTruthy();
+    expect((await nobody.rpc('join_team', { p_invite: invite, p_join_code: 'AAAA' })).error).toBeTruthy();
     expect((await nobody.storage.from('maps').download(`${ids.event}/map.png`)).error).toBeTruthy();
   });
 
@@ -104,6 +104,15 @@ describe.skipIf(!url)('droits', () => {
     expect(ok(await admin.from('positions').select('*').eq('team_id', ids.alice))).toHaveLength(1);
   });
 
+  it('donne le nom d’une course à partir de son code, sauf en préparation', async () => {
+    const visitor = await player();
+    expect(ok(await visitor.rpc('race_name', { p_invite: invite.toLowerCase() }))).toBe('Test');
+    expect(ok(await visitor.rpc('race_name', { p_invite: 'INCONNU' }))).toBeNull();
+    ok(await admin.from('events').update({ status: 'draft' }).eq('id', ids.event));
+    expect(ok(await visitor.rpc('race_name', { p_invite: invite }))).toBeNull();
+    ok(await admin.from('events').update({ status: 'open' }).eq('id', ids.event));
+  });
+
   it('fige la course en cours et ouvre le classement à la fin', async () => {
     ok(await admin.from('events').update({ status: 'running' }).eq('id', ids.event));
     expect((await admin.from('controls').update({ x_px: 5 }).eq('id', ids.a)).error?.message).toMatch('course en cours');
@@ -116,7 +125,8 @@ describe.skipIf(!url)('droits', () => {
   it('transfère l’équipe sur un autre téléphone', async () => {
     const code = ok(await alice.from('teams').select('join_code').single()).join_code;
     const other = await player();
-    ok(await other.rpc('join_team', { p_join_code: code.toLowerCase() }));
+    expect((await other.rpc('join_team', { p_invite: 'AUTRE', p_join_code: code })).error).toBeTruthy();
+    ok(await other.rpc('join_team', { p_invite: invite.toLowerCase(), p_join_code: code.toLowerCase() }));
     expect(ok(await other.from('punches').select('id'))).toHaveLength(1);
     expect(ok(await alice.from('teams').select('id'))).toEqual([]);
   });

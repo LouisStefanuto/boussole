@@ -13,6 +13,14 @@ export async function ensureSession(): Promise<void> {
   if (!data.session) check(await supabase.auth.signInAnonymously());
 }
 
+/** Nom de la course correspondant au code. */
+export async function findRace(invite: string): Promise<string> {
+  await ensureSession();
+  const name = check(await supabase.rpc('race_name', { p_invite: invite })) as string | null;
+  if (!name) throw new Error('Code de course inconnu.');
+  return name;
+}
+
 export async function createTeam(invite: string, name: string, members: string[]): Promise<Team> {
   await ensureSession();
   return check(
@@ -20,9 +28,9 @@ export async function createTeam(invite: string, name: string, members: string[]
   ) as Team;
 }
 
-export async function joinTeam(joinCode: string): Promise<Team> {
+export async function joinTeam(invite: string, joinCode: string): Promise<Team> {
   await ensureSession();
-  return check(await supabase.rpc('join_team', { p_join_code: joinCode })) as Team;
+  return check(await supabase.rpc('join_team', { p_invite: invite, p_join_code: joinCode })) as Team;
 }
 
 export async function myTeams(): Promise<Team[]> {
