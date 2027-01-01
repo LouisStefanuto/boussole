@@ -149,6 +149,18 @@ export const fr: Messages = {
   overviewTab: {
     preparation: 'Préparation',
     details: 'Informations',
+    link: {
+      active: 'Actif',
+      inactive: 'Inactif',
+      copy: 'Copier le lien',
+      copied: 'Lien copié',
+      hint: {
+        draft: 'Il fonctionnera dès que vous ouvrirez les inscriptions.',
+        open: 'Partagez-le avec les équipes.',
+        running: 'Les retardataires peuvent encore l’utiliser.',
+        finished: 'Les inscriptions sont fermées : le lien ne fonctionne plus.',
+      },
+    },
     noMap: 'Pas encore créée',
     about: {
       draft: 'Les équipes ne peuvent pas encore s’inscrire.',

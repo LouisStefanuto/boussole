@@ -149,6 +149,18 @@ export const en = {
   overviewTab: {
     preparation: 'Preparation',
     details: 'Information',
+    link: {
+      active: 'Active',
+      inactive: 'Inactive',
+      copy: 'Copy the link',
+      copied: 'Link copied',
+      hint: {
+        draft: 'It will work once you open registration.',
+        open: 'Share it with the teams.',
+        running: 'Late teams can still use it.',
+        finished: 'Registration is closed: the link no longer works.',
+      } as Record<Status, string>,
+    },
     noMap: 'Not created yet',
     about: {
       draft: 'Teams cannot register yet.',

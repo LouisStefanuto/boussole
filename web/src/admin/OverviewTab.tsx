@@ -4,13 +4,13 @@ import { Input } from '@/components/ui/input';
 import { Field, Panel } from '../components/layout';
 import { check, db } from './api';
 import type { TabProps } from './EventPage';
+import { InviteLink } from './InviteLink';
 import { StatusSteps } from './StatusSteps';
 
 /** The race itself: its status, what has been prepared and how to join it. */
 export function OverviewTab({ data, run }: TabProps) {
   const { event, map, controls, courses, teams } = data;
   const update = (fields: object) => run(async () => check(await db.from('events').update(fields).eq('id', event.id)));
-  const invite = `#/?invite=${event.invite_code}`;
   const steps = [
     ['map', map ? `1:${map.scale}` : t.overviewTab.noMap],
     ['controls', controls.length],
@@ -19,8 +19,11 @@ export function OverviewTab({ data, run }: TabProps) {
   ] as const;
 
   return (
-    <div className="grid max-w-3xl gap-4">
-      <StatusSteps status={event.status} onChange={(status) => update({ status })} />
+    <div className="grid max-w-5xl gap-4">
+      <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <StatusSteps status={event.status} onChange={(status) => update({ status })} />
+        <InviteLink code={event.invite_code} status={event.status} />
+      </div>
       <div className="grid gap-4 @2xl:grid-cols-2">
         <Panel>
           <h2 className="text-base">{t.overviewTab.preparation}</h2>
@@ -41,10 +44,6 @@ export function OverviewTab({ data, run }: TabProps) {
           <Field label={t.admin.phone}>
             <Input type="tel" defaultValue={event.contact} onBlur={(e) => e.target.value !== event.contact && update({ contact: e.target.value })} />
           </Field>
-          <p className="min-w-0 break-all">
-            <span className="font-medium">{t.admin.registrationLink}</span>
-            <a href={invite} className="block py-1 text-primary underline underline-offset-2">{`${location.origin}/${invite}`}</a>
-          </p>
         </Panel>
       </div>
     </div>
