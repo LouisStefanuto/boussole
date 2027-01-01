@@ -1,5 +1,6 @@
 // Layout building blocks shared by the player and organiser screens.
 import { t } from '../i18n';
+import logo from '../landing/logo.svg';
 import { cn } from 'cn';
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -26,6 +27,15 @@ export function Loading() {
         <LoaderCircle aria-hidden className="size-5 animate-spin" /> {t.common.loading}
       </p>
     </Page>
+  );
+}
+
+/** The full logo, where the app name is the title. */
+export function Logo() {
+  return (
+    <h1>
+      <img src={logo} alt="Boussole" className="h-10" />
+    </h1>
   );
 }
 
