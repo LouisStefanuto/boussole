@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Brand, Field, Hint, Loading, Message, Page, Panel } from '../components/layout';
+import { Logo, Field, Hint, Loading, Message, Page, Panel } from '../components/layout';
 import { createTeam, findRace, joinTeam, myTeams } from '../lib/player';
 import { allRaces } from '../lib/store';
 import type { Team } from '../lib/types';
@@ -136,7 +136,7 @@ function Register({ invite, onDone, onCancel }: {
   return (
     <Page>
       <div className="flex items-center justify-between gap-3">
-        <a href="#"><Brand>Boussole</Brand></a>
+        <a href="#"><Logo /></a>
         <LanguagePicker />
       </div>
       {race && (

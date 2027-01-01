@@ -12,7 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       // The font must be available offline, without the unused alphabets.
-      workbox: { globPatterns: ['**/*.{js,css,html}', '**/*-latin*.woff2'] },
+      workbox: { globPatterns: ['**/*.{js,css,html}', '**/*-latin*.woff2', 'assets/logo-*.svg'] },
       manifest: {
         name: 'Boussole',
         short_name: 'Boussole',
