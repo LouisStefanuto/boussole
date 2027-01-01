@@ -56,6 +56,43 @@ async function fakeMap(page: Page) {
   };
 }
 
+/** Génère une carte à partir de deux clics, sans appeler l'IGN ni OpenStreetMap. */
+async function generateMap(page: Page) {
+  const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mO8c+f/fwAIsAPdUrcCIgAAAABJRU5ErkJggg==', 'base64');
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.route('https://data.geopf.fr/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.startsWith('/geocodage')) {
+      const features = [{ properties: { label: 'Le Crestet' }, geometry: { coordinates: [4.652, 45.0143] } }];
+      return route.fulfill({ headers: cors, json: { features } });
+    }
+    if (url.pathname !== '/wms-r') return route.fulfill({ headers: cors, contentType: 'image/png', body: tile });
+    // Une pente régulière d'ouest en est.
+    const cols = Number(url.searchParams.get('WIDTH'));
+    const grid = new Float32Array(cols * Number(url.searchParams.get('HEIGHT'))).map((_, i) => 300 + (i % cols) / 10);
+    return route.fulfill({ headers: cors, contentType: 'image/x-bil;bits=32', body: Buffer.from(grid.buffer) });
+  });
+  await page.route('https://overpass-api.de/**', (route) => route.fulfill({ headers: cors, json: { elements: [] } }));
+
+  await page.getByLabel('Lieu').fill('Le Crestet');
+  await page.getByRole('button', { name: 'Chercher' }).click();
+  await page.getByRole('button', { name: 'Le Crestet', exact: true }).click();
+  const area = page.getByTestId('area-picker');
+  await area.scrollIntoViewIfNeeded();
+  // Attend la fin de l'animation de zoom avant de viser.
+  await page.waitForTimeout(600);
+  const box = (await area.boundingBox())!;
+  const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.click(centre.x - 100, centre.y - 90);
+  await expect(page.getByText('Clique le coin opposé.')).toBeVisible();
+  await page.mouse.click(centre.x + 100, centre.y + 90);
+  await expect(page.getByText(/^Zone : \d+ × \d+ m/)).toBeVisible();
+  await page.screenshot({ path: `${shots}/admin-zone.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Générer la carte' }).click();
+  await page.getByRole('button', { name: 'Enregistrer la carte' }).click();
+  await expect(page.getByText(/^1:4000, environ/)).toBeVisible();
+}
+
 async function clickMap(page: Page, fx: number, fy: number) {
   const box = (await page.getByRole('img', { name: /Carte de course/ }).boundingBox())!;
   await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
@@ -82,10 +119,14 @@ test('de la création de la course aux résultats, en passant par le hors ligne'
   await admin.getByRole('button', { name: 'Créer la course' }).click();
   await expect(admin.getByRole('heading', { name: eventName })).toBeVisible();
 
+  await generateMap(admin);
+
+  // L'import d'une image reste possible : il remplace la carte générée.
   const map = await fakeMap(admin);
+  await admin.getByText('Importer une image à la place').click();
   await admin.locator('input[name=image]').setInputFiles(map.image);
   await admin.locator('input[name=meta]').setInputFiles(map.meta);
-  await admin.getByRole('button', { name: 'Enregistrer la carte' }).click();
+  await admin.getByRole('button', { name: "Enregistrer l'image importée" }).click();
   await expect(admin.getByText('1:4000, environ 1000 × 1000 m.')).toBeVisible();
 
   await admin.getByLabel("Téléphone de l'organisateur").fill('0600000000');

@@ -50,8 +50,10 @@ essaie-les sur la version déployée.
 
 ## Préparer une course
 
-1. `uv run boussole map --lat … --lon … --out maps/ma-carte` (France métropolitaine).
-2. Dans l'admin : créer la course, importer `map.png` et `map.json`.
+1. Dans l'admin : créer la course.
+2. Onglet *Carte* : chercher le lieu, cliquer deux coins opposés, *Générer la
+   carte*, vérifier puis enregistrer (France métropolitaine, 3 km de côté au
+   plus). Une image faite ailleurs peut aussi être importée.
 3. Onglet *Bornes* : un clic par borne ; ajuster définition, code et défi.
 4. Onglet *Parcours* : créer un parcours, puis générer les variantes.
 5. Onglet *Affiches* : imprimer et poser les bornes.

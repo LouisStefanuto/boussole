@@ -95,7 +95,7 @@ Du template, on garde la CLI, les tests, pre-commit, le Makefile, la CI et la do
 Dans ce document et dans la base, une **course** est une épreuve (table `events`) et un **parcours** est un ordre de bornes (table `courses`).
 
 1. Créer la course : nom et code d'invitation.
-2. Importer l'image de carte et la géoréférencer en cliquant 3 points dont on saisit les coordonnées.
+2. Choisir la zone sur le plan IGN : la carte est générée dans le navigateur. Ou importer une image et la géoréférencer en cliquant 3 points dont on saisit les coordonnées.
 3. Placer les bornes en cliquant sur la carte : numéro, type, définition, code à 4 chiffres (proposé au hasard, modifiable).
 4. Composer les parcours en ordonnant les bornes, avec la longueur de chacun.
 5. Ouvrir les inscriptions, puis attribuer les parcours aux équipes.
@@ -123,7 +123,7 @@ Les temps se calculent à partir de `punches` : arrivée moins départ, mesurés
 
 ## 5. Carte et parcours
 
-- **Génération** : `boussole map` compose le fond à partir du LiDAR HD de l'IGN (courbes à 5 m, végétation) et d'OpenStreetMap (bâti, chemins, eau), et produit le géoréférencement. Une carte dessinée dans OpenOrienteering Mapper peut aussi être importée, en saisissant 3 points.
+- **Génération** : l'admin (`web/src/admin/mapgen/`), ou `boussole map` en ligne de commande, compose le fond à partir du LiDAR HD de l'IGN (courbes à 5 m, végétation) et d'OpenStreetMap (bâti, chemins, eau), et produit le géoréférencement. Une carte dessinée dans OpenOrienteering Mapper peut aussi être importée, en saisissant 3 points.
 - **Norme** : le rendu reprend les couleurs de la CO sans respecter strictement ISOM ou ISSprOM. Les définitions des postes sont en texte, pas en symboles IOF.
 - **Limites** : la végétation vient des hauteurs mesurées en juin 2022 et les murs ou clôtures absents d'OpenStreetMap manquent. Vérification sur place obligatoire.
 - **Habillage** : triangle de départ, cercles numérotés, double cercle d'arrivée et définitions des postes, dessinés par l'application.
@@ -160,7 +160,7 @@ Dans l'ordre de réalisation :
 7. **Admin** : création des courses (carte, bornes, parcours), équipes, attribution et revue des parcours, correction des validations.
 8. **Répétition** sur place.
 
-La création des courses, des bornes et des parcours se fait dans l'interface admin. Le fond de carte se génère en ligne de commande.
+La création des courses, des bornes et des parcours se fait dans l'interface admin. Le fond de carte se génère dans l'admin.
 
 Le détail et l'avancement sont dans [PLAN.md](PLAN.md). Les défis aux bornes et le classement d'arrivée, d'abord prévus après la V1, sont déjà inclus.
 
