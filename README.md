@@ -1,12 +1,18 @@
-<h1 align="center">
+<div align="center">
+
+<h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
     <img src="docs/assets/logo.svg" alt="boussole" width="360">
   </picture>
 </h1>
 
-Orienteering races between friends, with no equipment to buy: phones display the
-map and validate controls with 4-digit codes.
+**Orienteering races between friends, with no equipment to buy: phones display
+the map and validate controls with 4-digit codes.**
+
+[**Screenshots**](#screenshots) • [**Getting started**](#getting-started) • [**Docs**](https://louisstefanuto.github.io/boussole/) • [**Dev**](#development)
+
+</div>
 
 - **Home page** (`/`): presents the app and takes the race code.
 - **Players** (`/#/play`): an installable web app (PWA) that works offline during the race.
