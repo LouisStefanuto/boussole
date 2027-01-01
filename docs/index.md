@@ -1,9 +1,17 @@
 # boussole
 
-Course d'orientation entre amis, avec les téléphones.
+Orienteering races between friends, with phones: they display the map and
+validate controls with 4-digit codes.
 
-L'installation, la mise en ligne et la préparation d'une course sont décrites
-dans le [README](https://github.com/LouisStefanuto/boussole#readme).
+> [!NOTE]
+> The app's interface is in French, and the map generator only covers mainland
+> France.
 
-Les outils en ligne de commande sont décrits dans la
-[référence CLI](references/cli_api_reference.md).
+Follow these three steps in order:
+
+1. [Try it locally](local.md)
+2. [Deploy it](deployment.md)
+3. [Prepare a race](race.md)
+
+The command-line tools are described in the
+[CLI reference](references/cli_api_reference.md).
