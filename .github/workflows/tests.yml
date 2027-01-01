@@ -1,0 +1,36 @@
+name: Unit Tests
+
+on: push
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 👾 Clone repo to runner
+        uses: actions/checkout@v6
+
+      - name: 🐍 Install uv and set the python version
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: 0.10.0
+          python-version: 3.13
+
+      - name: 👀 Check python and uv versions
+        run: |
+          uv run python --version
+          uv --version
+
+      - name: 🚧 Install the project
+        run: uv sync --all-extras --dev
+
+      - name: 🚀 Run unit tests
+        run: uv run pytest tests --cov=src/boussole --cov-report=xml
+
+      # (OPTIONAL)
+      # - name: 📤 Upload coverage to Codecov
+      #   uses: codecov/codecov-action@v5
+      #   with:
+      #     token: ${{ secrets.CODECOV_TOKEN }}
+      #     files: ./coverage.xml
+      #     flags: unittests
+      #     name: codecov-umbrella

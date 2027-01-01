@@ -1,0 +1,36 @@
+name: Precommit
+
+on: push
+jobs:
+  precommit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 👾 Clone repo to runner
+        uses: actions/checkout@v6
+
+      - name: 🐍 Install uv and set the python version
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: 0.10.0
+          python-version: 3.13
+
+      - name: 👀 Check python and uv versions
+        run: |
+          uv run python --version
+          uv --version
+
+      - name: 🚧 Install the project
+        run: |
+          uv sync --only-dev
+          uv tool install pre-commit
+
+      - name: 🚀 Run pre-commit hooks
+        run: |
+          git init
+          git add .
+
+          # Extract the latest commit message, saves it to a file.
+          # Then run the commit-msg hooks against it to ensure it follows commit naming conventions
+          echo $(git log -1 --pretty=%s --no-merges) > current_commit_msg
+          uv run pre-commit run --hook-stage commit-msg --commit-msg-filename current_commit_msg --all-files

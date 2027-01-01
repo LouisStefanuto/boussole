@@ -1,0 +1,92 @@
+export type Status = 'draft' | 'open' | 'running' | 'finished';
+export type Kind = 'start' | 'control' | 'finish';
+
+export interface RaceEvent {
+  id: string;
+  name: string;
+  invite_code: string;
+  status: Status;
+  contact: string; // téléphone de l'organisateur
+}
+
+export interface Georef {
+  origin: [number, number]; // [lat, lon]
+  x: [number, number, number]; // x_px = a*dlon + b*dlat + c
+  y: [number, number, number];
+}
+
+export interface MapInfo {
+  id: string;
+  event_id: string;
+  image_path: string;
+  width_px: number;
+  height_px: number;
+  scale: number;
+  georef: Georef;
+}
+
+export interface Control {
+  id: string;
+  event_id: string;
+  number: number;
+  kind: Kind;
+  x_px: number;
+  y_px: number;
+  description: string;
+  challenge: string;
+  code_hash: string;
+}
+
+export interface Course {
+  id: string;
+  event_id: string;
+  name: string;
+}
+
+export interface Team {
+  id: string;
+  event_id: string;
+  name: string;
+  join_code: string;
+  members: string[];
+  device_user_id: string | null;
+  course_id: string | null;
+}
+
+export interface Punch {
+  id: string;
+  team_id: string;
+  control_id: string;
+  code_entered: string;
+  punched_at: string;
+}
+
+export interface Position {
+  team_id: string;
+  recorded_at: string;
+  lat: number;
+  lon: number;
+  accuracy_m: number | null;
+}
+
+/** Tout ce qu'il faut pour courir hors ligne. */
+export interface Bundle {
+  team: Team;
+  event: RaceEvent;
+  map: MapInfo;
+  courseName: string;
+  /** Dans l'ordre de passage : départ, bornes, arrivée. */
+  controls: Control[];
+}
+
+export interface LocalPunch extends Punch {
+  synced: boolean;
+}
+
+export interface LeaderboardRow {
+  team_id: string;
+  team_name: string;
+  punched: number;
+  total: number;
+  duration_s: number | null;
+}

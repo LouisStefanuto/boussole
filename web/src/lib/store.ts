@@ -1,0 +1,50 @@
+import { openDB } from 'idb';
+import type { Bundle, LocalPunch, Position } from './types';
+
+export interface StoredRace {
+  bundle: Bundle;
+  mapImage: Blob;
+  punches: LocalPunch[];
+}
+
+const db = openDB('boussole', 1, {
+  upgrade(d) {
+    d.createObjectStore('races');
+    d.createObjectStore('positions', { keyPath: ['team_id', 'recorded_at'] });
+  },
+});
+
+export const loadRace = async (teamId: string): Promise<StoredRace | undefined> =>
+  (await db).get('races', teamId);
+
+export const saveRace = async (race: StoredRace): Promise<void> => {
+  await (await db).put('races', race, race.bundle.team.id);
+};
+
+export const allRaces = async (): Promise<StoredRace[]> => (await db).getAll('races');
+
+/** Modifie une course dans une seule transaction (synchro et saisie concurrentes). */
+export async function updateRace(
+  teamId: string,
+  change: (race: StoredRace) => StoredRace,
+): Promise<StoredRace | undefined> {
+  const tx = (await db).transaction('races', 'readwrite');
+  const current: StoredRace | undefined = await tx.store.get(teamId);
+  const next = current && change(current);
+  if (next) await tx.store.put(next, teamId);
+  await tx.done;
+  return next;
+}
+
+export const addPosition = async (p: Position): Promise<void> => {
+  await (await db).put('positions', p);
+};
+
+export const pendingPositions = async (limit: number): Promise<Position[]> =>
+  (await db).getAll('positions', undefined, limit);
+
+export const dropPositions = async (sent: Position[]): Promise<void> => {
+  const tx = (await db).transaction('positions', 'readwrite');
+  for (const p of sent) await tx.store.delete([p.team_id, p.recorded_at]);
+  await tx.done;
+};
