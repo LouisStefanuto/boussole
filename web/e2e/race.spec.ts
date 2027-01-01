@@ -106,7 +106,7 @@ async function enter(page: Page, code: string, button: 'Start' | 'Validate') {
 test('French by default, and the chosen language is remembered', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByLabel('Code de la course')).toBeVisible();
-  await page.getByLabel('Langue').selectOption('en');
+  await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByLabel('Race code')).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Race code')).toBeVisible();
