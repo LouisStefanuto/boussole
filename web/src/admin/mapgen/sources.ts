@@ -3,7 +3,8 @@ import { corners, type Frame } from './frame';
 import type { Grid } from './terrain';
 
 const IGN_WMS = 'https://data.geopf.fr/wms-r';
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
+/** Public Overpass servers, tried in order: each one is regularly down or overloaded. */
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const TIMEOUT_MS = 120_000;
 
 export interface Element {
@@ -46,11 +47,17 @@ export async function fetchOsm(frame: Frame): Promise<Element[]> {
 (way[building](${bbox}); way[highway](${bbox}); way[barrier](${bbox});
  way[waterway](${bbox}); way[natural=water](${bbox}); way[landuse=cemetery](${bbox}););
 out geom;`;
-  const response = await fetch(OVERPASS, {
-    method: 'POST',
-    body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error('OpenStreetMap is not responding (server busy). Try again in a minute.');
-  return ((await response.json()) as { elements: Element[] }).elements;
+  for (const server of OVERPASS) {
+    try {
+      const response = await fetch(server, {
+        method: 'POST',
+        body: new URLSearchParams({ data: query }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (response.ok) return ((await response.json()) as { elements: Element[] }).elements;
+    } catch {
+      // Unreachable, too slow or unreadable answer: try the next one.
+    }
+  }
+  throw new Error('OpenStreetMap is not responding (servers busy). Try again in a minute.');
 }

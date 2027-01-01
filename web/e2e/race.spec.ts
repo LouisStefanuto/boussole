@@ -72,7 +72,9 @@ async function generateMap(page: Page) {
     const grid = new Float32Array(cols * Number(url.searchParams.get('HEIGHT'))).map((_, i) => 300 + (i % cols) / 10);
     return route.fulfill({ headers: cors, contentType: 'image/x-bil;bits=32', body: Buffer.from(grid.buffer) });
   });
-  await page.route('https://overpass-api.de/**', (route) => route.fulfill({ headers: cors, json: { elements: [] } }));
+  // The main server is down: the mirror takes over.
+  await page.route('https://overpass-api.de/**', (route) => route.abort());
+  await page.route('https://overpass.private.coffee/**', (route) => route.fulfill({ headers: cors, json: { elements: [] } }));
 
   await page.getByLabel('Place', { exact: true }).fill('Le Crestet');
   await page.getByRole('button', { name: 'Search' }).click();
