@@ -6,7 +6,10 @@ import { flush } from './sync';
 import type { Bundle, Control, LeaderboardRow, MapInfo, RaceEvent, Team } from './types';
 
 export async function ensureSession(): Promise<void> {
-  const { data } = await supabase.auth.getSession();
+  const { data, error } = await supabase.auth.getSession();
+  // Une erreur passagère ne doit pas créer une nouvelle identité : le téléphone
+  // perdrait son équipe.
+  if (error) throw new Error(error.message);
   if (!data.session) check(await supabase.auth.signInAnonymously());
 }
 

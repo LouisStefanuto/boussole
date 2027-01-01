@@ -43,7 +43,7 @@ Une case cochée a été vérifiée en local : tests unitaires, tests des droits
 - [x] Créer ou reprendre une équipe, écran « Prêt ».
 - [x] File d'attente, envoi sans doublon au retour du réseau.
 - [x] Le téléphone suit seul les changements de l'organisateur avant le départ.
-- [ ] Course plus longue qu'une heure sans réseau (expiration de la session).
+- [x] Session expirée pendant une coupure réseau : la course se termine et remonte.
 
 ## Étape 5 — Admin et suivi en direct
 
