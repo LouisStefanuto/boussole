@@ -144,8 +144,9 @@ export const en = {
     status: 'Status',
     phone: 'Organiser\'s phone',
     registrationLink: 'Registration link',
-    tabs: { map: 'Map', controls: 'Controls', courses: 'Courses', teams: 'Teams', live: 'Live', posters: 'Posters' },
+    tabs: { overview: 'Overview', map: 'Map', controls: 'Controls', courses: 'Courses', teams: 'Teams', live: 'Live', posters: 'Posters' },
   },
+  overviewTab: { preparation: 'Preparation', noMap: 'Not created yet' },
   mapTab: {
     unreadableImage: 'This file is not a readable image (PNG or JPEG).',
     invalidMeta: 'Invalid georeferencing file.',

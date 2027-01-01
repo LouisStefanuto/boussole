@@ -144,8 +144,9 @@ export const fr: Messages = {
     status: 'Statut',
     phone: 'Téléphone de l’organisateur',
     registrationLink: 'Lien d’inscription',
-    tabs: { map: 'Carte', controls: 'Balises', courses: 'Parcours', teams: 'Équipes', live: 'Direct', posters: 'Affiches' },
+    tabs: { overview: 'Vue d’ensemble', map: 'Carte', controls: 'Balises', courses: 'Parcours', teams: 'Équipes', live: 'Direct', posters: 'Affiches' },
   },
+  overviewTab: { preparation: 'Préparation', noMap: 'Pas encore créée' },
   mapTab: {
     unreadableImage: 'Ce fichier n’est pas une image lisible (PNG ou JPEG).',
     invalidMeta: 'Fichier de géoréférencement invalide.',

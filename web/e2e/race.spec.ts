@@ -98,6 +98,11 @@ async function clickMap(page: Page, fx: number, fy: number) {
   await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
 }
 
+/** Opens a tab of the race from the organiser's sidebar. */
+async function openTab(page: Page, name: string) {
+  await page.getByRole('navigation').getByRole('link', { name }).click();
+}
+
 async function enter(page: Page, code: string, button: 'Start' | 'Validate') {
   await page.getByPlaceholder('0000').fill(code);
   await page.getByRole('button', { name: button, exact: true }).click();
@@ -140,6 +145,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await admin.getByRole('button', { name: 'Create the race' }).click();
   await expect(admin.getByRole('heading', { name: eventName })).toBeVisible();
 
+  await openTab(admin, 'Map');
   await generateMap(admin);
 
   // Importing an image is still possible: it replaces the generated map.
@@ -150,8 +156,9 @@ test('from creating the race to the results, going offline on the way', async ({
   await admin.getByRole('button', { name: 'Save imported image' }).click();
   await expect(admin.getByText('1:4000, about 1000 × 1000 m.')).toBeVisible();
 
+  await openTab(admin, 'Overview');
   await admin.getByLabel("Organiser's phone").fill('0600000000');
-  await admin.getByRole('link', { name: 'Controls' }).click();
+  await openTab(admin, 'Controls');
   const places = [[0.2, 0.8], [0.8, 0.2], [0.25, 0.25], [0.55, 0.45], [0.75, 0.75]];
   const items = admin.locator('aside .list li');
   await expect(admin.getByText('A click on the map adds')).toBeVisible();
@@ -167,7 +174,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await admin.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(admin.getByRole('button', { name: /wall corner/ })).toBeVisible();
 
-  await admin.getByRole('link', { name: 'Courses' }).click();
+  await openTab(admin, 'Courses');
   await admin.getByRole('button', { name: 'New course' }).click();
   await expect(admin.getByRole('heading', { name: /Course A/ })).toBeVisible();
   await admin.getByLabel('Variants').fill('3');
@@ -175,8 +182,9 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(admin.getByRole('button', { name: /^Course C/ })).toBeVisible();
   await admin.screenshot({ path: `${shots}/admin-courses.png` });
 
-  await admin.getByRole('link', { name: 'Posters' }).click();
+  await openTab(admin, 'Posters');
   await expect(admin.locator('.poster')).toHaveCount(5);
+  await openTab(admin, 'Overview');
   await admin.getByLabel('Status').selectOption('open');
   await expect(admin.getByLabel('Status')).toHaveValue('open');
 
@@ -197,9 +205,10 @@ test('from creating the race to the results, going offline on the way', async ({
   await phone.getByRole('button', { name: 'Create the team' }).click();
   await expect(phone.getByText('not assigned a course yet')).toBeVisible();
 
-  await admin.getByRole('link', { name: 'Teams' }).click();
+  await openTab(admin, 'Teams');
   await admin.getByRole('button', { name: 'Assign courses' }).click();
   await expect(admin.getByLabel('Course of The Foxes')).not.toHaveValue('');
+  await openTab(admin, 'Overview');
   await admin.getByLabel('Status').selectOption('running');
   await expect(admin.getByLabel('Status')).toHaveValue('running');
 
@@ -256,7 +265,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await phone.screenshot({ path: `${shots}/phone-results.png`, fullPage: true });
 
   // Live tracking, corrections, export.
-  await admin.getByRole('link', { name: 'Live' }).click();
+  await openTab(admin, 'Live');
   const row = admin.getByTestId('live-The Foxes');
   await expect(row).toContainText('5/5');
   await expect(row.getByRole('img', { name: 'Finish' })).toBeVisible();
@@ -270,6 +279,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await row.getByRole('button', { name: 'Validate next' }).click();
   await expect(row).toContainText('5/5');
 
+  await openTab(admin, 'Overview');
   await admin.getByLabel('Status').selectOption('finished');
   await expect(admin.getByLabel('Status')).toHaveValue('finished');
   await phone.reload();
