@@ -26,8 +26,7 @@
   .hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgb(8 28 16 / .9) 20%, rgb(8 28 16 / .55) 55%, rgb(8 28 16 / .15)); }
   .hero-copy { display: grid; gap: 1.5rem; max-width: 40rem; }
   .hero-copy p { font-size: 1.1875rem; }
-  .hero-copy .hero-hint { font-size: .9375rem; color: #d5e2d8; }
-  .hero-copy .hero-hint.missing { justify-self: start; padding: .5rem .75rem; border-radius: .5rem; background: var(--color-warning); color: var(--color-foreground); font-weight: 600; }
+  .hero-copy .join-hint { justify-self: start; padding: .5rem .75rem; border-radius: .5rem; background: var(--color-warning); color: var(--color-foreground); font-size: .9375rem; font-weight: 600; }
   .join-block { display: grid; gap: .5rem; }
   .join-block label { font-weight: 600; }
   .join { display: flex; gap: .5rem; max-width: 27rem; padding: .5rem; border-radius: 1rem; background: #fff; color: var(--color-foreground); }

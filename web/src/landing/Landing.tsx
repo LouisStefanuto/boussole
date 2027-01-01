@@ -24,7 +24,7 @@ const PHOTOGRAPHERS = [
 /** Shown greyed in the empty field: obviously not a real race code. */
 const EXAMPLE_CODE = 'ABC123';
 
-/** The race code form. Without a code, the hint under it stands out instead. */
+/** The race code form. Submitted without a code, it says where to get one. */
 function Join() {
   const [missing, setMissing] = useState(false);
 
@@ -40,10 +40,10 @@ function Join() {
       <label htmlFor="invite">{t.register.raceCode}</label>
       <form onSubmit={join} className="join">
         <Input id="invite" name="invite" placeholder={EXAMPLE_CODE} onChange={() => setMissing(false)}
-          aria-invalid={missing} aria-describedby="invite-hint" autoCapitalize="characters" autoComplete="off" />
+          aria-invalid={missing} aria-describedby={missing ? 'invite-hint' : undefined} autoCapitalize="characters" autoComplete="off" />
         <Button type="submit" variant="accent">{t.landing.join}</Button>
       </form>
-      <p id="invite-hint" role={missing ? 'alert' : undefined} className={missing ? 'hero-hint missing' : 'hero-hint'}>{t.landing.noCode}</p>
+      {missing && <p id="invite-hint" role="alert" className="join-hint">{t.landing.noCode}</p>}
     </div>
   );
 }
