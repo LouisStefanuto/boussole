@@ -8,6 +8,10 @@ import { Player } from './player/Player';
 import './styles.css';
 
 const Admin = lazy(() => import('./admin/Admin'));
+const Landing = lazy(() => import('./landing/Landing'));
+
+// An app installed on the home screen opens straight on the player side.
+const installed = matchMedia('(display-mode: standalone)').matches;
 
 registerSW({ immediate: true });
 
@@ -19,6 +23,14 @@ function App() {
     return () => removeEventListener('hashchange', update);
   }, []);
   useLanguage();
+  // The root URL is the home page; the app lives under `#/`.
+  if (!hash.startsWith('#/') && !installed) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <Landing />
+      </Suspense>
+    );
+  }
   if (!configured) {
     return (
       <Page>

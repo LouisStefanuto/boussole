@@ -1,7 +1,7 @@
 // Layout building blocks shared by the player and organiser screens.
 import { t } from '../i18n';
 import { cn } from 'cn';
-import { CircleAlert, CircleCheck, Compass, LoaderCircle } from 'lucide-react';
+import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
 
@@ -32,9 +32,7 @@ export function Loading() {
 export function Brand({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid size-11 place-items-center rounded-xl bg-primary text-primary-foreground">
-        <Compass aria-hidden className="size-6" />
-      </span>
+      <img src="/icon.svg" alt="" className="size-11" />
       <h1>{children}</h1>
     </div>
   );

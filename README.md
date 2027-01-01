@@ -1,15 +1,50 @@
-# boussole
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo.svg" alt="boussole" width="360">
+  </picture>
+</h1>
 
 Orienteering races between friends, with no equipment to buy: phones display the
 map and validate controls with 4-digit codes.
 
-- **Players** (`/`): an installable web app (PWA) that works offline during the race.
+- **Home page** (`/`): presents the app and takes the race code.
+- **Players** (`/#/play`): an installable web app (PWA) that works offline during the race.
 - **Organiser** (`/#/admin`): races, map, controls, courses, teams, live tracking, posters.
 - **Backend**: Supabase (Postgres, Auth, Storage, Realtime). No server to host.
 
 > [!NOTE]
 > The map generator only covers **mainland France**; elsewhere, you can import
 > your own map image.
+
+## Screenshots
+
+On the players' phones:
+
+<table>
+  <tr>
+    <td><img src="docs/assets/screenshots/phone-register.webp" alt="Team registration"></td>
+    <td><img src="docs/assets/screenshots/phone-ready.webp" alt="Checklist before the start"></td>
+    <td><img src="docs/assets/screenshots/phone-race.webp" alt="The map during the race"></td>
+    <td><img src="docs/assets/screenshots/phone-results.webp" alt="Split times at the finish"></td>
+  </tr>
+  <tr align="center">
+    <td>Register</td>
+    <td>Get ready</td>
+    <td>Race</td>
+    <td>Finish</td>
+  </tr>
+</table>
+
+On the organiser's side, building the courses:
+
+<img src="docs/assets/screenshots/admin-courses.webp" alt="Courses drawn on the generated map">
+
+And following the teams live:
+
+<img src="docs/assets/screenshots/admin-live.webp" alt="Live tracking of the teams">
+
+## Getting started
 
 This tutorial takes you from a fresh clone to your first race:
 
@@ -58,8 +93,8 @@ This tutorial takes you from a fresh clone to your first race:
    ```console
    make dev
    ```
-   Open the URL it prints: you are on the player side. Add `/#/admin` to the URL
-   to reach the organiser side.
+   Open the URL it prints: you are on the home page. Add `/#/play` to the URL to
+   reach the player side, or `/#/admin` for the organiser side.
 
 > [!NOTE]
 > On a phone, GPS, offline mode and keeping the screen on require HTTPS: test

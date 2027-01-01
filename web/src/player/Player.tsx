@@ -12,7 +12,7 @@ import { allRaces } from '../lib/store';
 import type { Team } from '../lib/types';
 import { TeamScreen } from './TeamScreen';
 
-const ACTIVE = 'boussole-active-team';
+export const ACTIVE = 'boussole-active-team';
 
 interface Entry {
   id: string;
@@ -61,7 +61,7 @@ export function Player({ hash }: { hash: string }) {
         invite={invite}
         onDone={(team) => {
           select(team.id);
-          history.replaceState(null, '', location.pathname);
+          history.replaceState(null, '', '#/play');
         }}
         onCancel={current ? () => setAdding(false) : undefined}
       />
@@ -136,7 +136,7 @@ function Register({ invite, onDone, onCancel }: {
   return (
     <Page>
       <div className="flex items-center justify-between gap-3">
-        <Brand>Boussole</Brand>
+        <a href="#"><Brand>Boussole</Brand></a>
         <LanguagePicker />
       </div>
       {race && (

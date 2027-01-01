@@ -103,10 +103,18 @@ async function enter(page: Page, code: string, button: 'Start' | 'Validate') {
   await page.getByRole('button', { name: button, exact: true }).click();
 }
 
-test('French by default, and the chosen language is remembered', async ({ page }) => {
+test('the home page at the root leads to the registration', async ({ page }) => {
   await page.goto('/');
+  await page.getByLabel('Code de la course').fill('abcd');
+  await page.getByRole('button', { name: 'Rejoindre' }).click();
+  await expect(page).toHaveURL(/#\/\?invite=ABCD$/);
+  await expect(page.getByLabel('Code de la course')).toHaveValue('ABCD');
+});
+
+test('French by default, and the chosen language is remembered', async ({ page }) => {
+  await page.goto('/#/play');
   await expect(page.getByLabel('Code de la course')).toBeVisible();
-  await page.getByLabel('Langue').selectOption('en');
+  await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByLabel('Race code')).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Race code')).toBeVisible();
