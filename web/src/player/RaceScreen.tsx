@@ -70,7 +70,7 @@ export function RaceScreen({ race, punch, abandon }: {
   const { bundle, punches } = race;
   const { controls, map } = bundle;
   const now = useNow();
-  const url = useObjectUrl(race.mapImage);
+  const url = useObjectUrl(race.mapImage, map.image_path);
   const gps = useTracking(bundle.team.id, true);
   const awake = useWakeLock(true);
   const [challenge, setChallenge] = useState('');

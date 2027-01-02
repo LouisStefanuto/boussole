@@ -347,6 +347,15 @@ test('a team quits the race, without network', async ({ page, context }) => {
 
   await context.setOffline(true);
   await enter(page, '1111', 'Start');
+
+  // The periodic synchronisation neither reloads the map nor reframes it.
+  const image = page.getByRole('img', { name: /Orienteering map/ });
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const view = () => image.evaluate((img) => `${(img as HTMLImageElement).src} ${img.parentElement!.style.transform}`);
+  const before = await view();
+  await page.waitForTimeout(17_000);
+  expect(await view()).toBe(before);
+
   const quit = page.getByRole('button', { name: 'Quit', exact: true });
   await quit.click({ delay: 1500 });
   await page.getByRole('button', { name: 'Keep racing' }).click();
