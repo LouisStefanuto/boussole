@@ -2,8 +2,11 @@
 .join-page .join-form {
   [data-slot='card'] { padding: 0; border-radius: 0; box-shadow: none; --tw-ring-shadow: 0 0 #0000; overflow: visible; }
   [data-slot='card'] > * { padding-inline: 0; }
+  /* Once the race is found, there is no code left to ask for. */
+  &:not(:has(input[name='invite'])) header p { display: none; }
   input { height: 3rem; }
-  input[name='invite'], input[name='code'] { font-size: 1.125rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+  input[name='invite'], input[name='code'] { height: 3.5rem; text-align: center; font-size: 1.5rem; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; }
+  input[name='invite']::placeholder { color: var(--color-input); }
   /* The orange of the home page's "join" button. */
   button[type='submit'] { height: 3rem; background: var(--color-accent); }
   button[type='submit']:hover { background: color-mix(in srgb, var(--color-accent) 88%, #000); }

@@ -55,9 +55,8 @@ export const en = {
   register: {
     title: 'Join a race',
     organiserTitle: 'Organising?',
-    organiserText: 'Sign in to create your race and follow the teams.',
-    organiserAction: 'Create my race',
-    lead: 'You get your code from whoever organises the race.',
+    organiserAction: 'Create a race',
+    lead: 'Ask the organiser for the code.',
     activeRace: 'Active race',
     joinAnother: 'Join another race',
     offline: 'You need a network connection to register.',

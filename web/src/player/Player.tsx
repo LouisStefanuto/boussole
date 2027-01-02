@@ -156,7 +156,7 @@ function Register({ invite, onDone, onCancel }: {
           {/* The key stops input from carrying over between forms. */}
           <form key={race ? mode : 'race'} onSubmit={submit} className="grid gap-4">
             {!race ? (
-              <Field label={t.register.raceCode}><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
+              <Field label={t.register.raceCode}><Input name="invite" required autoFocus placeholder="ABC123" defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
             ) : mode === 'create' ? (
               <>
                 <Field label={t.register.teamName}><Input name="name" required maxLength={40} autoComplete="off" /></Field>

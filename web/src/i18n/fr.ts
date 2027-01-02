@@ -54,10 +54,9 @@ export const fr: Messages = {
   },
   register: {
     title: 'Rejoindre une course',
-    organiserTitle: 'Vous êtes organisateur ?',
-    organiserText: 'Connectez-vous pour créer votre course et suivre les équipes.',
-    organiserAction: 'Créer ma course',
-    lead: 'Votre code vous est donné par la personne qui organise la course.',
+    organiserTitle: 'Vous organisez ?',
+    organiserAction: 'Créer une course',
+    lead: 'Demandez le code à l’organisateur.',
     activeRace: 'Course active',
     joinAnother: 'Rejoindre une autre course',
     offline: 'Une connexion réseau est nécessaire pour s’inscrire.',
