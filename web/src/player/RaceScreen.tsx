@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { cn } from 'cn';
-import { ChevronDown, Flag, Lock, MapPinOff, Phone, Sun } from 'lucide-react';
+import { ChevronDown, Flag, LogOut, MapPinOff, Phone, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,8 @@ import { MapView, useObjectUrl } from '../components/MapView';
 import { useTracking, useWakeLock } from '../lib/device';
 import { DEFAULT_PENALTY_S, formatDuration, nextControl, penaltyMs, timing, type PunchResult } from '../lib/race';
 import type { StoredRace } from '../lib/store';
+
+const HOLD_MS = 1200;
 
 export function useNow(): number {
   const [now, setNow] = useState(Date.now());
@@ -60,14 +62,17 @@ export function CodeForm({ punch, label, action, penaltyS }: {
   );
 }
 
-export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: string) => Promise<PunchResult> }) {
+export function RaceScreen({ race, punch, abandon }: {
+  race: StoredRace;
+  punch: (code: string) => Promise<PunchResult>;
+  abandon: () => void;
+}) {
   const { bundle, punches } = race;
   const { controls, map } = bundle;
   const now = useNow();
   const url = useObjectUrl(race.mapImage);
   const gps = useTracking(bundle.team.id, true);
   const awake = useWakeLock(true);
-  const [locked, setLocked] = useState(false);
   const [challenge, setChallenge] = useState('');
 
   const { startedAt } = timing(controls, punches);
@@ -107,9 +112,7 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
             {next.kind === 'finish' ? t.race.toFinish : t.control(next.number)}
           </span>
         </p>
-        <Button type="button" variant="secondary" className="px-3" onClick={() => setLocked(true)}>
-          <Lock aria-hidden /> {t.race.pocket}
-        </Button>
+        <AbandonButton abandon={abandon} />
       </header>
       <ol className="mx-auto flex max-w-full shrink-0 gap-1.5 overflow-x-auto px-4 pt-1 pb-2" data-testid="order">
         {controls.slice(1).map((c) => (
@@ -158,24 +161,67 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
           )}
         </div>
       </footer>
-      {locked && <PocketLock time={time} unlock={() => setLocked(false)} />}
     </main>
   );
 }
 
-function PocketLock({ time, unlock }: { time: string; unlock: () => void }) {
+/** Giving up takes a long press, then a confirmation: neither happens by accident while running. */
+function AbandonButton({ abandon }: { abandon: () => void }) {
+  const [holding, setHolding] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const cancel = () => clearTimeout(timer.current);
-  useEffect(() => cancel, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!hint) return;
+    const hide = setTimeout(() => setHint(false), 2500);
+    return () => clearTimeout(hide);
+  }, [hint]);
+
+  const press = () => {
+    setHint(false);
+    setHolding(true);
+    timer.current = setTimeout(() => {
+      setHolding(false);
+      setConfirming(true);
+    }, HOLD_MS);
+  };
+  /** Released too early: say how the button works. */
+  const release = () => {
+    if (!holding) return;
+    clearTimeout(timer.current);
+    setHolding(false);
+    setHint(true);
+  };
+
   return (
-    <div className="fixed inset-0 z-10 flex touch-none flex-col items-center justify-center gap-16 bg-black text-neutral-100 select-none [-webkit-touch-callout:none]">
-      <Lock aria-hidden className="size-10 text-neutral-500" />
-      <p className="text-6xl font-bold tabular-nums">{time}</p>
-      <button type="button" className="rounded-full border border-neutral-600 px-8 py-5 font-medium active:bg-neutral-800"
-        onPointerDown={() => (timer.current = setTimeout(unlock, 1200))}
-        onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onContextMenu={(e) => e.preventDefault()}>
-        {t.race.unlock}
-      </button>
+    <div className="relative">
+      <Button type="button" variant="secondary"
+        className="relative touch-none overflow-hidden px-3 select-none [-webkit-touch-callout:none]"
+        onPointerDown={press} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}
+        onContextMenu={(e) => e.preventDefault()}
+        // A keyboard or screen reader activation has no press to hold.
+        onClick={(e) => e.detail === 0 && setConfirming(true)}>
+        <span aria-hidden className={cn('absolute inset-0 origin-left bg-destructive/25', holding ? 'scale-x-100 transition-transform ease-linear' : 'scale-x-0')}
+          style={{ transitionDuration: holding ? `${HOLD_MS}ms` : undefined }} />
+        <LogOut aria-hidden /> {t.race.quit}
+      </Button>
+      {hint && (
+        <p role="status" className="absolute top-full right-0 z-10 mt-1 rounded-lg bg-foreground px-3 py-1.5 text-sm whitespace-nowrap text-background shadow-md">
+          {t.race.holdToQuit}
+        </p>
+      )}
+      {confirming && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="quit-title" aria-describedby="quit-text"
+          className="fixed inset-0 z-20 grid place-items-center bg-black/60 p-4">
+          <div className="grid w-full max-w-sm gap-3 rounded-xl bg-card p-4 shadow-lg">
+            <h2 id="quit-title">{t.race.quitTitle}</h2>
+            <p id="quit-text" className="text-sm text-muted-foreground">{t.race.quitText}</p>
+            <Button type="button" autoFocus onClick={() => setConfirming(false)}>{t.race.keepRacing}</Button>
+            <Button type="button" variant="destructive" onClick={abandon}>{t.race.confirmQuit}</Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -102,12 +102,22 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
     [teamId, reload, synchronise],
   );
 
+  const abandon = useCallback(async () => {
+    await updateRace(teamId, (r) => ({
+      ...r,
+      bundle: { ...r.bundle, team: { ...r.bundle.team, abandoned_at: new Date().toISOString() } },
+      abandonPending: true,
+    }));
+    await reload();
+    void synchronise();
+  }, [teamId, reload, synchronise]);
+
   if (race === undefined) return <Loading />;
 
   if (race && started) {
     const { finishedAt } = timing(race.bundle.controls, race.punches);
-    return finishedAt === null ? (
-      <RaceScreen race={race} punch={punch} />
+    return finishedAt === null && !race.bundle.team.abandoned_at ? (
+      <RaceScreen race={race} punch={punch} abandon={abandon} />
     ) : (
       <Results race={race} switcher={switcher} onSync={synchronise} />
     );

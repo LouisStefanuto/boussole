@@ -5,6 +5,8 @@ export interface StoredRace {
   bundle: Bundle;
   mapImage: Blob;
   punches: LocalPunch[];
+  /** The team gave up and the server does not know it yet. */
+  abandonPending?: boolean;
   errors?: LocalError[]; // absent from races stored by earlier versions
 }
 
