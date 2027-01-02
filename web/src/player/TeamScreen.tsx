@@ -1,10 +1,11 @@
 import type { Messages } from '../i18n/en';
 import { t } from '../i18n';
 import { cn } from 'cn';
-import { Circle, CircleCheck, Download, RefreshCw, Trash2 } from 'lucide-react';
+import { Circle, CircleCheck, Download, LoaderCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Hint, Loading, Message, Page, Panel } from '../components/layout';
+import { useGpsPermission } from '../lib/device';
 import { downloadRace, refresh, sync } from '../lib/player';
 import { timing, tryPunch } from '../lib/race';
 import { forgetRace, loadRace, updateRace, type StoredRace } from '../lib/store';
@@ -117,17 +118,14 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
           </Panel>
         </>
       )}
-      <Checklist downloaded={Boolean(race)} />
-      {message && <Message>{t.team.download[message]}</Message>}
-      {gone && (
-        <Button type="button" variant="destructive" onClick={() => forgetRace(teamId).then(() => location.reload())}>
-          <Trash2 aria-hidden /> {t.team.remove}
-        </Button>
-      )}
-      <Button type="button" variant={race ? 'outline' : 'default'} onClick={download} disabled={busy}>
-        {race ? <RefreshCw aria-hidden className={cn(busy && 'animate-spin')} /> : <Download aria-hidden />}
-        {busy ? t.team.downloading : race ? t.team.refresh : t.team.downloadMap}
-      </Button>
+      <Checklist downloaded={Boolean(race)} busy={busy} download={download}>
+        {message && <Message>{t.team.download[message]}</Message>}
+        {gone && (
+          <Button type="button" variant="destructive" onClick={() => forgetRace(teamId).then(() => location.reload())}>
+            <Trash2 aria-hidden /> {t.team.remove}
+          </Button>
+        )}
+      </Checklist>
       {race && (
         <Panel className="ring-2 ring-accent/40">
           <h2>{t.team.start}</h2>
@@ -139,20 +137,18 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
   );
 }
 
-function Checklist({ downloaded }: { downloaded: boolean }) {
+function Checklist({ downloaded, busy, download, children }: {
+  downloaded: boolean;
+  busy: boolean;
+  download: () => void;
+  children: ReactNode;
+}) {
   const [offline, setOffline] = useState(false);
-  const [gps, setGps] = useState<'?' | 'ok' | 'no'>('?');
+  const [gps, testGps] = useGpsPermission();
 
   useEffect(() => {
     void navigator.serviceWorker?.ready.then(() => setOffline(true));
   }, []);
-
-  const testGps = () =>
-    navigator.geolocation.getCurrentPosition(
-      () => setGps('ok'),
-      (e) => setGps(e.code === e.PERMISSION_DENIED ? 'no' : '?'),
-      { enableHighAccuracy: true, timeout: 20_000 },
-    );
 
   const ready = downloaded && offline && gps === 'ok';
   return (
@@ -162,15 +158,30 @@ function Checklist({ downloaded }: { downloaded: boolean }) {
         {ready ? t.team.ready : t.team.preparation}
       </h2>
       <ul className="grid gap-2">
-        <Check ok={downloaded}>{t.team.mapOnPhone}</Check>
+        <Check ok={downloaded}>
+          {t.team.mapOnPhone}
+          <Button type="button" size="sm" variant={downloaded ? 'ghost' : 'default'} className="ml-auto"
+            onClick={download} disabled={busy} aria-label={downloaded ? t.team.refresh : undefined}>
+            {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : downloaded ? <RefreshCw aria-hidden /> : <Download aria-hidden />}
+            {busy ? t.team.downloading : downloaded ? t.team.update : t.team.get}
+          </Button>
+        </Check>
         <Check ok={offline}>{t.team.usableOffline}</Check>
         <Check ok={gps === 'ok'}>
           {t.team.gpsAllowed}
-          {gps !== 'ok' && <Button type="button" size="sm" className="ml-auto" onClick={testGps}>{t.team.allow}</Button>}
+          {gps !== 'ok' && (
+            <Button type="button" size="sm" className="ml-auto" onClick={testGps} disabled={gps === 'pending'}>
+              {gps === 'pending' && <LoaderCircle aria-hidden className="animate-spin" />}
+              {gps === 'pending' ? t.team.allowing : t.team.allow}
+            </Button>
+          )}
         </Check>
         <Check ok={'wakeLock' in navigator}>{t.team.screenOn}</Check>
       </ul>
-      {gps === 'no' && <Message>{t.team.gpsDenied}</Message>}
+      {gps === 'denied' && <Message>{t.team.gpsDenied}</Message>}
+      {gps === 'failed' && <Message>{t.team.gpsFailed}</Message>}
+      {children}
+      {ready && <Message tone="success">{t.team.readyHint}</Message>}
       <Hint>{t.team.homeScreen}</Hint>
     </Panel>
   );

@@ -84,7 +84,8 @@ export const en = {
     remove: 'Remove this race from the phone',
     downloading: 'Downloading…',
     refresh: 'Refresh the map and course',
-    downloadMap: 'Download the map and course',
+    get: 'Download',
+    update: 'Refresh',
     start: 'Start',
     startHint: 'At the start control, enter its code: the timer starts and the map appears.',
     startCode: 'Start code',
@@ -94,9 +95,12 @@ export const en = {
     usableOffline: 'App usable offline',
     gpsAllowed: 'GPS allowed',
     allow: 'Allow',
+    allowing: 'Activating…',
+    gpsFailed: 'No GPS position yet: try again, ideally outdoors.',
+    readyHint: 'You are all set to compete!',
     screenOn: 'Screen kept on',
     gpsDenied: 'GPS denied: enable it in the settings.',
-    homeScreen: 'Add Boussole to your home screen and keep the app open during the race. Bring a power bank.',
+    homeScreen: 'Add Boussole to your home screen and keep the app open during the race.',
   },
   race: {
     errors: {

@@ -84,7 +84,8 @@ export const fr: Messages = {
     remove: 'Retirer cette course du téléphone',
     downloading: 'Téléchargement…',
     refresh: 'Actualiser la carte et le parcours',
-    downloadMap: 'Télécharger la carte et le parcours',
+    get: 'Télécharger',
+    update: 'Actualiser',
     start: 'Départ',
     startHint: 'À la balise de départ, saisissez son code : le chrono démarre et la carte apparaît.',
     startCode: 'Code du départ',
@@ -94,9 +95,12 @@ export const fr: Messages = {
     usableOffline: 'Application utilisable hors ligne',
     gpsAllowed: 'GPS autorisé',
     allow: 'Autoriser',
+    allowing: 'Activation…',
+    gpsFailed: 'Position GPS introuvable : réessayez, de préférence dehors.',
+    readyHint: 'Vous êtes prêts à concourir !',
     screenOn: 'Écran maintenu allumé',
     gpsDenied: 'GPS refusé : activez-le dans les réglages.',
-    homeScreen: 'Ajoutez Boussole à votre écran d’accueil et gardez l’application ouverte pendant la course. Prévoyez une batterie externe.',
+    homeScreen: 'Ajoutez Boussole à votre écran d’accueil et gardez l’application ouverte pendant la course.',
   },
   race: {
     errors: {

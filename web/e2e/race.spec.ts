@@ -203,8 +203,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await admin.getByLabel('Status').selectOption('running');
   await expect(admin.getByLabel('Status')).toHaveValue('running');
 
-  await phone.getByRole('button', { name: /the map and course/ }).click();
-  await phone.getByRole('button', { name: 'Allow' }).click();
+  await phone.getByRole('button', { name: 'Download' }).click();
   await expect(phone.getByTestId('ready')).toHaveText('Ready');
   await phone.screenshot({ path: `${shots}/phone-ready.png`, fullPage: true });
 

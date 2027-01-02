@@ -1,10 +1,49 @@
 // GPS and screen wake lock. The position is never shown to the player.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { addPosition } from './store';
 
 const INTERVAL_MS = 5_000;
 
 export type GpsState = 'off' | 'waiting' | 'ok' | 'denied';
+
+export type GpsPermission = 'unknown' | 'pending' | 'ok' | 'denied' | 'failed';
+
+/** Whether the GPS is allowed, and a way to ask for it. */
+export function useGpsPermission(): [GpsPermission, () => void] {
+  const [state, setState] = useState<GpsPermission>('unknown');
+
+  // Answers as soon as the user accepts, without waiting for a position.
+  useEffect(() => {
+    let status: PermissionStatus | undefined;
+    let cancelled = false;
+    const update = () => {
+      if (status?.state === 'granted') setState('ok');
+      else if (status?.state === 'denied') setState('denied');
+    };
+    void navigator.permissions?.query({ name: 'geolocation' }).then((s) => {
+      if (cancelled) return;
+      status = s;
+      status.addEventListener('change', update);
+      update();
+    });
+    return () => {
+      cancelled = true;
+      status?.removeEventListener('change', update);
+    };
+  }, []);
+
+  const ask = useCallback(() => {
+    setState('pending');
+    // A rough or recent position is enough here, and comes much faster.
+    navigator.geolocation.getCurrentPosition(
+      () => setState('ok'),
+      (e) => setState(e.code === e.PERMISSION_DENIED ? 'denied' : 'failed'),
+      { enableHighAccuracy: false, maximumAge: Infinity, timeout: 20_000 },
+    );
+  }, []);
+
+  return [state, ask];
+}
 
 export function useTracking(teamId: string, active: boolean): GpsState {
   const [state, setState] = useState<GpsState>('off');
