@@ -253,7 +253,9 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(phone.getByTestId('next')).toHaveText(`Control ${numbers[1]}`);
   const wrong = ['0000', '0001', '0002', '0003', '0004', '0005'].find((c) => !codes.includes(c))!;
   await enter(phone, wrong, 'Validate');
-  await expect(phone.getByText('Wrong code.')).toBeVisible();
+  await expect(phone.getByText('Wrong code. +30 s penalty.')).toBeVisible();
+  await expect(phone.getByPlaceholder('0000')).toHaveValue('');
+  await expect(phone.getByTestId('penalty')).toHaveText('+00:30 penalty');
   await enter(phone, codes[1], 'Validate');
   await expect(phone.getByTestId('next')).toHaveText(`Control ${numbers[2]}`);
 
@@ -275,7 +277,7 @@ test('from creating the race to the results, going offline on the way', async ({
     if (i < 2) await expect(phone.getByTestId('next')).not.toHaveText(`Control ${numbers[i + 2]}`);
   }
   await expect(phone.getByRole('heading', { name: 'Finished!' })).toBeVisible();
-  await expect(phone.getByTestId('pending')).toContainText('5 punches to send');
+  await expect(phone.getByTestId('pending')).toContainText('6 entries to send');
 
   await context.setOffline(false);
   await expect(phone.getByTestId('pending')).toHaveText('Results sent to the organiser.', { timeout: 30_000 });
@@ -285,6 +287,9 @@ test('from creating the race to the results, going offline on the way', async ({
   await openTab(admin, 'Live');
   const row = admin.getByTestId('live-The Foxes');
   await expect(row).toContainText('5/5');
+  await expect(row.getByTestId('errors')).toHaveText('1');
+  await expect(row).toContainText('incl. +00:30');
+  await expect(admin.getByTestId('error-list').getByRole('row')).toHaveCount(2);
   await expect(row.getByRole('img', { name: 'Finish' })).toBeVisible();
   await expect(admin.getByTestId('trace')).toHaveCount(1);
   await admin.screenshot({ path: `${shots}/admin-live.png`, fullPage: true });

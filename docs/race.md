@@ -39,6 +39,9 @@ One phone per team. Before the start, while it still has network:
 During the race, keep the app open and bring a spare battery. The organiser sees
 each team's position.
 
+Once a team has started, each wrong code adds 30 seconds to its time. The *Live*
+tab lists them, and an organiser can delete one.
+
 > [!TIP]
 > A free Supabase project is paused after a week without activity: wake it up
 > the day before the race.

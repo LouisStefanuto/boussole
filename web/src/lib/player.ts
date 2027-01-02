@@ -1,11 +1,11 @@
 // Bridge between the phone's local storage and Supabase.
 import type { Messages } from '../i18n/en';
 import { serverMessage, t } from '../i18n';
-import { mergePunches } from './race';
+import { mergeErrors, mergePunches } from './race';
 import * as store from './store';
 import { check, supabase } from './supabase';
 import { flush } from './sync';
-import type { Bundle, Control, LeaderboardRow, MapInfo, RaceEvent, Team } from './types';
+import type { Bundle, Control, LeaderboardRow, MapInfo, PunchError, RaceEvent, Team } from './types';
 
 export async function ensureSession(): Promise<void> {
   const { data, error } = await supabase.auth.getSession();
@@ -87,12 +87,19 @@ export async function downloadRace(teamId: string): Promise<Download> {
       : (check(await supabase.storage.from('maps').download(map.image_path)) as Blob);
   const remote = check(await supabase.from('punches').select('*').eq('team_id', teamId)) as never[];
 
+  const errors = check(await supabase.from('punch_errors').select('*').eq('team_id', teamId)) as PunchError[];
+
   const bundle: Bundle = { team, event, map, courseName: course.name, controls };
   await exclusive(async () => {
     const previous = await store.loadRace(teamId);
     // Started during the download: the course no longer changes.
     if (previous?.punches.some((p) => !p.synced)) return;
-    await store.saveRace({ bundle, mapImage, punches: mergePunches(previous?.punches ?? [], remote) });
+    await store.saveRace({
+      bundle,
+      mapImage,
+      punches: mergePunches(previous?.punches ?? [], remote),
+      errors: mergeErrors(previous?.errors ?? [], errors),
+    });
   });
   return { ready: true };
 }
@@ -110,6 +117,7 @@ async function pull(teamId: string): Promise<void> {
   const team = check(await supabase.from('teams').select('id').eq('id', teamId).maybeSingle());
   if (!team) return; // team taken over elsewhere: leave everything as is
   const remote = check(await supabase.from('punches').select('*').eq('team_id', teamId)) as never[];
+  const errors = check(await supabase.from('punch_errors').select('*').eq('team_id', teamId)) as PunchError[];
   const event = check(
     await supabase.from('events').select('*').eq('id', race.bundle.event.id).single(),
   ) as RaceEvent;
@@ -117,6 +125,7 @@ async function pull(teamId: string): Promise<void> {
     ...r,
     bundle: { ...r.bundle, event },
     punches: mergePunches(r.punches, remote),
+    errors: mergeErrors(r.errors ?? [], errors),
   }));
 }
 
@@ -138,11 +147,13 @@ export function sync(): Promise<number> {
   return exclusive(() => flush(
     {
       punches: async () => (await store.allRaces()).flatMap((r) => r.punches),
+      errors: async () => (await store.allRaces()).flatMap((r) => r.errors ?? []),
       markSynced: async (ids) => {
         for (const race of await store.allRaces()) {
           await store.updateRace(race.bundle.team.id, (r) => ({
             ...r,
             punches: r.punches.map((p) => (ids.includes(p.id) ? { ...p, synced: true } : p)),
+            errors: r.errors?.map((e) => (ids.includes(e.id) ? { ...e, synced: true } : e)),
           }));
         }
       },
@@ -156,6 +167,9 @@ export function sync(): Promise<number> {
             .from('punches')
             .upsert(punches, { onConflict: 'team_id,control_id', ignoreDuplicates: true }),
         );
+      },
+      sendErrors: async (errors) => {
+        check(await supabase.from('punch_errors').upsert(errors, { onConflict: 'id', ignoreDuplicates: true }));
       },
       sendPositions: async (positions) => {
         check(
