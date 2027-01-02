@@ -15,12 +15,14 @@ export async function ensureSession(): Promise<void> {
   if (!data.session) check(await supabase.auth.signInAnonymously());
 }
 
-/** Name of the race matching the code. */
-export async function findRace(invite: string): Promise<string> {
+export type RaceInfo = Pick<RaceEvent, 'id' | 'name' | 'status'>;
+
+/** The race matching the code, whether or not it takes registrations. */
+export async function findRace(invite: string): Promise<RaceInfo> {
   await ensureSession();
-  const name = check(await supabase.rpc('race_name', { p_invite: invite })) as string | null;
-  if (!name) throw new Error(t.register.unknownRace);
-  return name;
+  const race = check(await supabase.rpc('race_info', { p_invite: invite })) as RaceInfo | null;
+  if (!race) throw new Error(t.register.unknownRace);
+  return race;
 }
 
 export async function createTeam(invite: string, name: string, members: string[]): Promise<Team> {

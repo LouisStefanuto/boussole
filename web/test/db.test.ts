@@ -113,6 +113,14 @@ describe.skipIf(!url)('permissions', () => {
     ok(await admin.from('events').update({ status: 'open' }).eq('id', ids.event));
   });
 
+  it('gives the status of a race from its code, drafts included', async () => {
+    const visitor = await player();
+    ok(await admin.from('events').update({ status: 'draft' }).eq('id', ids.event));
+    expect(ok(await visitor.rpc('race_info', { p_invite: invite.toLowerCase() }))).toEqual({ id: ids.event, name: 'Test', status: 'draft' });
+    expect(ok(await visitor.rpc('race_info', { p_invite: 'UNKNOWN' }))).toBeNull();
+    ok(await admin.from('events').update({ status: 'open' }).eq('id', ids.event));
+  });
+
   it('freezes a running race and opens the leaderboard at the end', async () => {
     ok(await admin.from('events').update({ status: 'running' }).eq('id', ids.event));
     expect((await admin.from('controls').update({ x_px: 5 }).eq('id', ids.a)).error?.message).toMatch('race in progress');
