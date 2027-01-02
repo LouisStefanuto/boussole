@@ -143,6 +143,8 @@ export const fr: Messages = {
     signOut: 'Se déconnecter',
     races: 'Courses',
     allRaces: 'Toutes les courses',
+    switchRace: (name: string) => `Changer de course (actuelle : ${name})`,
+    findRace: 'Chercher une course…',
     newRace: 'Nouvelle course',
     name: 'Nom',
     inviteCode: 'Code d’invitation',

@@ -284,6 +284,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(phone.getByRole('heading', { name: 'Leaderboard' })).toBeVisible({ timeout: 30_000 });
 
   // Deleting the race.
+  await admin.getByRole('button', { name: /Switch race/ }).click();
   await admin.getByRole('link', { name: 'All races' }).click();
   await admin.locator('li', { hasText: eventName }).getByRole('button', { name: 'Delete' }).click();
   await expect(admin.getByRole('link', { name: eventName })).toHaveCount(0);
