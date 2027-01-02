@@ -13,6 +13,17 @@ interface Props {
   onPick?: (x: number, y: number) => void;
   /** Area shown on opening (⤢ button: the whole map). */
   focus?: { x_px: number; y_px: number }[];
+  /** What can be dragged at this point of the image, if anything. */
+  grab?: (x: number, y: number) => Grab | undefined;
+}
+
+/** An element of the map being dragged; positions in image pixels. */
+export interface Grab {
+  x_px: number;
+  y_px: number;
+  move: (x: number, y: number) => void;
+  drop: (x: number, y: number) => void;
+  cancel: () => void;
 }
 
 interface View {
@@ -21,11 +32,14 @@ interface View {
   y: number;
 }
 
-export function MapView({ src, width, height, children, onPick, focus }: Props) {
+export function MapView({ src, width, height, children, onPick, focus, grab }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ k: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(0);
+  /** Dragged element, with its offset from the finger that holds it. */
+  const held = useRef<{ pointer: number; dx: number; dy: number; item: Grab } | null>(null);
+  const [cursor, setCursor] = useState('');
 
   /** Centres a rectangle of the image in the view. */
   const show = useCallback((left: number, top: number, w: number, h: number) => {
@@ -59,6 +73,23 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
     return { x: clientX - r.left, y: clientY - r.top };
   };
 
+  const toImage = (p: { x: number; y: number }) => ({ x: (p.x - view.x) / view.k, y: (p.y - view.y) / view.k });
+
+  /** Where the dragged element is when the finger is at `p`, kept on the map. */
+  const heldAt = (p: { x: number; y: number }) => {
+    const { x, y } = toImage(p);
+    return [
+      Math.min(width, Math.max(0, x + held.current!.dx)),
+      Math.min(height, Math.max(0, y + held.current!.dy)),
+    ] as const;
+  };
+
+  const release = () => {
+    held.current?.item.cancel();
+    held.current = null;
+    setCursor('');
+  };
+
   const zoom = (factor: number, cx: number, cy: number) =>
     setView((v) => {
       const k = Math.min(8, Math.max(0.05, v.k * factor));
@@ -84,21 +115,41 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
     <div
       ref={box}
       className={`map${onPick ? ' pick' : ''}`}
+      style={{ cursor: cursor || undefined }}
       data-testid="map"
       onPointerDown={(e) => {
         if ((e.target as Element).closest('button')) return;
         box.current!.setPointerCapture(e.pointerId);
-        if (pointers.current.size === 0) moved.current = 0;
-        else moved.current = Infinity;
-        pointers.current.set(e.pointerId, local(e.clientX, e.clientY));
+        const p = local(e.clientX, e.clientY);
+        if (pointers.current.size === 0) {
+          moved.current = 0;
+          const at = toImage(p);
+          const item = e.button === 0 ? grab?.(at.x, at.y) : undefined;
+          if (item) held.current = { pointer: e.pointerId, dx: item.x_px - at.x, dy: item.y_px - at.y, item };
+        } else {
+          // A second finger: this is a pinch, the element goes back.
+          moved.current = Infinity;
+          release();
+        }
+        pointers.current.set(e.pointerId, p);
       }}
       onPointerMove={(e) => {
         const before = pointers.current.get(e.pointerId);
-        if (!before) return;
         const now = local(e.clientX, e.clientY);
+        if (!before) {
+          const at = toImage(now);
+          return setCursor(grab?.(at.x, at.y) ? 'grab' : '');
+        }
         const others = [...pointers.current].filter(([id]) => id !== e.pointerId);
         pointers.current.set(e.pointerId, now);
         moved.current += Math.hypot(now.x - before.x, now.y - before.y);
+        if (held.current?.pointer === e.pointerId) {
+          // Below the threshold, it is still a click.
+          if (moved.current <= 8) return;
+          setCursor('grabbing');
+          held.current.item.move(...heldAt(now));
+          return;
+        }
         if (!others.length) {
           setView((v) => ({ ...v, x: v.x + now.x - before.x, y: v.y + now.y - before.y }));
           return;
@@ -110,13 +161,20 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
       }}
       onPointerUp={(e) => {
         if (!pointers.current.delete(e.pointerId)) return;
+        if (held.current && moved.current > 8) {
+          held.current.item.drop(...heldAt(local(e.clientX, e.clientY)));
+          held.current = null;
+          return setCursor('');
+        }
+        held.current = null;
         if (!onPick || moved.current > 8 || pointers.current.size) return;
-        const p = local(e.clientX, e.clientY);
-        const x = (p.x - view.x) / view.k;
-        const y = (p.y - view.y) / view.k;
+        const { x, y } = toImage(local(e.clientX, e.clientY));
         if (x >= 0 && y >= 0 && x <= width && y <= height) onPick(x, y);
       }}
-      onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
+      onPointerCancel={(e) => {
+        pointers.current.delete(e.pointerId);
+        release();
+      }}
     >
       <div className="map-layer" style={{ width, height, transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
         <img src={src} width={width} height={height} alt={t.map.alt} draggable={false} />

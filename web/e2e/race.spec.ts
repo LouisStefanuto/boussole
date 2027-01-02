@@ -179,6 +179,20 @@ test('from creating the race to the results, going offline on the way', async ({
   await admin.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(admin.getByRole('button', { name: /wall corner/ })).toBeVisible();
 
+  // Drag a control on the map: the new position is saved, no control is added.
+  const position = async () =>
+    (await root.from('controls').select('x_px, y_px, events!inner(invite_code)').eq('events.invite_code', invite).eq('number', 31).single()).data!;
+  const before = await position();
+  const image = (await admin.getByRole('img', { name: /Orienteering map/ }).boundingBox())!;
+  const scale = image.width / 1000;
+  await admin.mouse.move(image.x + before.x_px * scale, image.y + before.y_px * scale);
+  await admin.mouse.down();
+  await admin.mouse.move(image.x + (before.x_px + 60) * scale, image.y + (before.y_px - 40) * scale, { steps: 8 });
+  await admin.mouse.up();
+  await expect.poll(async () => Math.round((await position()).x_px - before.x_px)).toBe(60);
+  expect(Math.round((await position()).y_px - before.y_px)).toBe(-40);
+  await expect(items).toHaveCount(5);
+
   await openTab(admin, 'Courses');
   await admin.getByRole('button', { name: 'New course' }).click();
   await expect(admin.getByRole('heading', { name: /Course A/ })).toBeVisible();

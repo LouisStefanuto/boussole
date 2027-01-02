@@ -16,7 +16,10 @@ export function ControlsTab({ data, run }: TabProps) {
   const [selected, setSelected] = useState('');
   const [moving, setMoving] = useState(false);
   const [kind, setKind] = useState<Kind | null>(null);
-  const { map, controls, codes } = data;
+  // Positions shown while dragging, then until the new ones are reloaded.
+  const [dragged, setDragged] = useState<Record<string, { x_px: number; y_px: number }>>({});
+  const { map, codes } = data;
+  const controls = data.controls.map((c) => ({ ...c, ...dragged[c.id] }));
   if (!map || !url) return <Hint>{t.controlsTab.needMap}</Hint>;
 
   // By default: the start, then the finish, then the controls.
@@ -24,12 +27,45 @@ export function ControlsTab({ data, run }: TabProps) {
   const control = controls.find((c) => c.id === selected);
   const mm = mmToPx(map);
 
+  const hitAt = (x: number, y: number) => controls.find((c) => Math.hypot(c.x_px - x, c.y_px - y) < 3 * mm);
+
+  const place = (id: string, x: number, y: number) =>
+    run(async () => check(await db.from('controls').update({ x_px: x, y_px: y }).eq('id', id)));
+
+  /** Forgets a dragged position, unless the control has been dragged again since. */
+  const settle = (id: string, position?: { x_px: number; y_px: number }) =>
+    setDragged((all) => {
+      if (position && all[id] !== position) return all;
+      const { [id]: _, ...rest } = all;
+      return rest;
+    });
+
+  const grab = (x: number, y: number) => {
+    const hit = hitAt(x, y);
+    if (!hit) return;
+    return {
+      x_px: hit.x_px,
+      y_px: hit.y_px,
+      move: (x_px: number, y_px: number) => {
+        setSelected(hit.id);
+        setDragged((all) => ({ ...all, [hit.id]: { x_px, y_px } }));
+      },
+      drop: (x_px: number, y_px: number) => {
+        const position = { x_px, y_px };
+        setMoving(false);
+        setDragged((all) => ({ ...all, [hit.id]: position }));
+        void place(hit.id, x_px, y_px).then(() => settle(hit.id, position));
+      },
+      cancel: () => settle(hit.id),
+    };
+  };
+
   const pick = (x: number, y: number) => {
     if (moving && control) {
       setMoving(false);
-      return void run(async () => check(await db.from('controls').update({ x_px: x, y_px: y }).eq('id', control.id)));
+      return void place(control.id, x, y);
     }
-    const hit = controls.find((c) => Math.hypot(c.x_px - x, c.y_px - y) < 3 * mm);
+    const hit = hitAt(x, y);
     if (hit) return setSelected(hit.id);
     void run(async () => {
       const used = new Set(controls.map((c) => c.number));
@@ -72,7 +108,7 @@ export function ControlsTab({ data, run }: TabProps) {
   return (
     <div className="split">
       <div className="admin-map">
-        <MapView src={url} width={map.width_px} height={map.height_px} onPick={pick}>
+        <MapView src={url} width={map.width_px} height={map.height_px} onPick={pick} grab={grab}>
           {controls.map((c) => (
             <g key={c.id} opacity={selected && selected !== c.id ? 0.7 : 1}>
               <ControlSymbol control={c} mm={mm} label={String(c.number)} />
@@ -87,6 +123,7 @@ export function ControlsTab({ data, run }: TabProps) {
             {Object.entries(t.kinds).map(([v, l]) => <NativeSelectOption key={v} value={v}>{l}</NativeSelectOption>)}
           </NativeSelect>
         </Field>
+        {controls.length > 0 && <Hint>{t.controlsTab.dragToMove}</Hint>}
         {moving && <Message tone="success">{t.controlsTab.clickNewLocation}</Message>}
         {control && (
           <Panel>

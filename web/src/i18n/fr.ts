@@ -245,6 +245,7 @@ export const fr: Messages = {
     challenge: 'Défi (facultatif)',
     code: 'Code à 4 chiffres',
     move: 'Déplacer',
+    dragToMove: 'Faites glisser une balise sur la carte pour la déplacer.',
   },
   coursesTab: {
     needStartFinish: 'Placez d’abord un départ et une arrivée dans l’onglet Balises.',

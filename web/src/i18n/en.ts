@@ -245,6 +245,7 @@ export const en = {
     challenge: 'Challenge (optional)',
     code: '4-digit code',
     move: 'Move',
+    dragToMove: 'Drag a control on the map to move it.',
   },
   coursesTab: {
     needStartFinish: 'Place a start and a finish in the Controls tab first.',
