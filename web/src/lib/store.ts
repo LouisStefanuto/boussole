@@ -8,6 +8,10 @@ export interface StoredRace {
   /** The team gave up and the server does not know it yet. */
   abandonPending?: boolean;
   errors?: LocalError[]; // absent from races stored by earlier versions
+  /** A teammate's phone: it shows the map and records nothing. */
+  follower?: boolean;
+  /** When a follower entered the start code here, to see the map without network. */
+  unlockedAt?: string;
 }
 
 const db = openDB('boussole', 1, {

@@ -39,12 +39,13 @@ export function TeamsTab({ data, run, reload }: TabProps) {
       <Panel>
         <Table>
           <TableHeader>
-            <TableRow><TableHead>{t.teamsTab.team}</TableHead><TableHead>{t.teamsTab.teammates}</TableHead><TableHead>{t.teamsTab.teamCode}</TableHead><TableHead>{t.teamsTab.course}</TableHead><TableHead /></TableRow>
+            <TableRow><TableHead>{t.teamsTab.team}</TableHead><TableHead>{t.teamsTab.captain}</TableHead><TableHead>{t.teamsTab.teammates}</TableHead><TableHead>{t.teamsTab.teamCode}</TableHead><TableHead>{t.teamsTab.course}</TableHead><TableHead /></TableRow>
           </TableHeader>
           <TableBody>
             {teams.map((team) => (
               <TableRow key={team.id}>
                 <TableCell className="font-semibold">{team.name}</TableCell>
+                <TableCell>{team.captain}</TableCell>
                 <TableCell className="whitespace-normal">{team.members.join(', ')}</TableCell>
                 <TableCell><code>{team.join_code}</code></TableCell>
                 <TableCell className="min-w-40">

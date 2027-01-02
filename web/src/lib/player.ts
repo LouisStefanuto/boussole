@@ -25,25 +25,31 @@ export async function findRace(invite: string): Promise<RaceInfo> {
   return race;
 }
 
-export async function createTeam(invite: string, name: string, members: string[]): Promise<Team> {
+export async function createTeam(invite: string, name: string, captain: string, members: string[]): Promise<Team> {
   await ensureSession();
   return check(
-    await supabase.rpc('create_team', { p_invite: invite, p_name: name, p_members: members }),
+    await supabase.rpc('create_team', { p_invite: invite, p_name: name, p_captain: captain, p_members: members }),
   ) as Team;
 }
 
-export async function joinTeam(invite: string, joinCode: string): Promise<Team> {
+/** Joins as a follower, or as the captain, taking the role from the previous phone. */
+export async function joinTeam(invite: string, joinCode: string, captain: boolean): Promise<Team> {
   await ensureSession();
-  return check(await supabase.rpc('join_team', { p_invite: invite, p_join_code: joinCode })) as Team;
+  return check(
+    await supabase.rpc('join_team', { p_invite: invite, p_join_code: joinCode, p_captain: captain }),
+  ) as Team;
 }
 
 export async function myTeams(): Promise<Team[]> {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return [];
-  // Explicit filter: an admin signed in here would otherwise see every team.
-  return check(
-    await supabase.from('teams').select('*').eq('device_user_id', data.session.user.id),
-  ) as Team[];
+  // Not a plain select: an admin signed in here would otherwise see every team.
+  return check(await supabase.rpc('my_team')) as Team[];
+}
+
+async function isFollower(team: Team): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  return Boolean(data.session) && team.device_user_id !== data.session!.user.id;
 }
 
 export type Download =
@@ -90,6 +96,7 @@ export async function downloadRace(teamId: string): Promise<Download> {
   const errors = check(await supabase.from('punch_errors').select('*').eq('team_id', teamId)) as PunchError[];
 
   const bundle: Bundle = { team, event, map, courseName: course.name, controls };
+  const follower = await isFollower(team);
   await exclusive(async () => {
     const previous = await store.loadRace(teamId);
     // Started during the download: the course no longer changes.
@@ -97,6 +104,8 @@ export async function downloadRace(teamId: string): Promise<Download> {
     await store.saveRace({
       bundle,
       mapImage,
+      follower,
+      unlockedAt: previous?.unlockedAt,
       punches: mergePunches(previous?.punches ?? [], remote),
       errors: mergeErrors(previous?.errors ?? [], errors),
     });
@@ -115,7 +124,8 @@ async function pull(teamId: string): Promise<void> {
   const race = await store.loadRace(teamId);
   if (!race) return;
   const team = check(await supabase.from('teams').select('*').eq('id', teamId).maybeSingle()) as Team | null;
-  if (!team) return; // team taken over elsewhere: leave everything as is
+  if (!team) return; // removed from this phone's teams: leave everything as is
+  const follower = await isFollower(team);
   const remote = check(await supabase.from('punches').select('*').eq('team_id', teamId)) as never[];
   const errors = check(await supabase.from('punch_errors').select('*').eq('team_id', teamId)) as PunchError[];
   const event = check(
@@ -123,6 +133,7 @@ async function pull(teamId: string): Promise<void> {
   ) as RaceEvent;
   await store.updateRace(teamId, (r) => ({
     ...r,
+    follower,
     // The organiser's data wins, except over what is still to be sent.
     bundle: { ...r.bundle, event, team: r.abandonPending ? r.bundle.team : team },
     punches: mergePunches(r.punches, remote),

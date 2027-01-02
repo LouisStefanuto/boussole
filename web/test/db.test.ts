@@ -54,7 +54,7 @@ describe.skipIf(!url)('permissions', () => {
 
     alice = await player();
     bob = await player();
-    ids.alice = ok(await alice.rpc('create_team', { p_invite: invite.toLowerCase(), p_name: 'Alice', p_members: ['A'] })).id;
+    ids.alice = ok(await alice.rpc('create_team', { p_invite: invite.toLowerCase(), p_name: 'Alice', p_captain: 'Al', p_members: ['A'] })).id;
     ids.bob = ok(await bob.rpc('create_team', { p_invite: invite, p_name: 'Bob', p_members: [] })).id;
     ok(await admin.from('teams').update({ course_id: ids.c1 }).eq('id', ids.alice));
     ok(await admin.from('teams').update({ course_id: ids.c2 }).eq('id', ids.bob));
@@ -154,13 +154,37 @@ describe.skipIf(!url)('permissions', () => {
     expect(rows.map((r: { abandoned: boolean }) => r.abandoned)).toEqual([false, true]);
   });
 
-  it('transfers the team to another phone', async () => {
+  it('lets teammates see the map, and only the captain record the race', async () => {
+    const captain = ok(await admin.from('teams').select('join_code').eq('id', ids.alice).single());
+    const mate = await player();
+    ok(await mate.rpc('join_team', { p_invite: invite, p_join_code: captain.join_code, p_captain: false }));
+    expect(ok(await mate.rpc('my_team')).map((t: { id: string }) => t.id)).toEqual([ids.alice]);
+    expect(ok(await mate.from('controls').select('id'))).toHaveLength(3);
+    expect(ok(await mate.from('punches').select('id'))).toHaveLength(1);
+    expect(ok(await mate.storage.from('maps').download(`${ids.event}/map.png`))).toBeTruthy();
+
+    const now = new Date().toISOString();
+    expect((await mate.from('punches').insert({ team_id: ids.alice, control_id: ids.start, code_entered: '1111', punched_at: now })).error).toBeTruthy();
+    expect((await mate.from('punch_errors').insert({ team_id: ids.alice, control_id: ids.a, code_entered: '0000', entered_at: now })).error).toBeTruthy();
+    expect((await mate.from('positions').insert({ team_id: ids.alice, recorded_at: now, lat: 45, lon: 4.6 })).error).toBeTruthy();
+    expect((await mate.rpc('abandon_team', { p_team: ids.alice, p_at: now })).error).toBeTruthy();
+    expect((await mate.from('team_followers').insert({ team_id: ids.bob, user_id: (await mate.auth.getUser()).data.user!.id })).error).toBeTruthy();
+    // Joining as a follower from the captain's phone keeps the role.
+    ok(await alice.rpc('join_team', { p_invite: invite, p_join_code: captain.join_code, p_captain: false }));
+    expect(ok(await admin.from('team_followers').select('user_id').eq('team_id', ids.alice))).toHaveLength(1);
+  });
+
+  it('hands the captain role to another phone', async () => {
     const code = ok(await alice.from('teams').select('join_code').single()).join_code;
     const other = await player();
     expect((await other.rpc('join_team', { p_invite: 'OTHER', p_join_code: code })).error).toBeTruthy();
     ok(await other.rpc('join_team', { p_invite: invite.toLowerCase(), p_join_code: code.toLowerCase() }));
     expect(ok(await other.from('punches').select('id'))).toHaveLength(1);
-    expect(ok(await alice.from('teams').select('id'))).toEqual([]);
+    // The previous captain still has the map, but records nothing more.
+    expect(ok(await alice.from('teams').select('id'))).toEqual([{ id: ids.alice }]);
+    const punch = { team_id: ids.alice, control_id: ids.finish, code_entered: '3333', punched_at: new Date().toISOString() };
+    expect((await alice.from('punches').insert(punch)).error).toBeTruthy();
+    ok(await other.from('punches').insert(punch));
   });
 
   it('deletes a race even while running, with everything that depends on it', async () => {

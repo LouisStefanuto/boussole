@@ -9,6 +9,7 @@ import { useGpsPermission } from '../lib/device';
 import { downloadRace, refresh, sync } from '../lib/player';
 import { timing, tryPunch, nextControl } from '../lib/race';
 import { forgetRace, loadRace, updateRace, type StoredRace } from '../lib/store';
+import { CaptainButton } from './CaptainButton';
 import { CodeForm, RaceScreen } from './RaceScreen';
 import { Results } from './Results';
 
@@ -23,7 +24,13 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
 
   const reload = useCallback(async () => setRace((await loadRace(teamId)) ?? null), [teamId]);
 
-  const started = race ? timing(race.bundle.controls, race.punches).startedAt !== null : false;
+  const follower = Boolean(race?.follower);
+  // A follower sees the map as soon as the captain's start arrives, or once the
+  // start code has been entered on this phone.
+  const startedAt = race
+    ? (timing(race.bundle.controls, race.punches).startedAt
+      ?? (follower && race.unlockedAt ? Date.parse(race.unlockedAt) : null))
+    : null;
 
   const download = useCallback(async () => {
     setBusy(true);
@@ -39,15 +46,6 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
     }
   }, [teamId, reload]);
 
-  useEffect(() => {
-    void (async () => {
-      await reload();
-      const local = await loadRace(teamId);
-      // Refresh before the start; afterwards the course no longer changes.
-      if (!local || !local.punches.length) await download();
-    })();
-  }, [teamId, reload, download]);
-
   const synchronise = useCallback(async () => {
     try {
       await sync();
@@ -62,6 +60,17 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
   }, [teamId, reload]);
 
   useEffect(() => {
+    void (async () => {
+      await reload();
+      const local = await loadRace(teamId);
+      // Refresh before the start; afterwards the course no longer changes, but
+      // this phone's role may have.
+      if (!local || !local.punches.length) await download();
+      else await synchronise();
+    })();
+  }, [teamId, reload, download, synchronise]);
+
+  useEffect(() => {
     const timer = setInterval(synchronise, SYNC_MS);
     addEventListener('online', synchronise);
     return () => {
@@ -74,6 +83,16 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
     async (code: string) => {
       const current = await loadRace(teamId);
       if (!current) return { ok: false as const, reason: 'wrong' as const };
+      if (current.follower) {
+        // Only checks the start code: nothing is recorded, nor sent.
+        const result = await tryPunch(teamId, current.bundle.controls, [], code);
+        if (result.ok) {
+          await updateRace(teamId, (r) => ({ ...r, unlockedAt: result.punch.punched_at }));
+          await reload();
+          void synchronise();
+        }
+        return result;
+      }
       const result = await tryPunch(teamId, current.bundle.controls, current.punches, code);
       if (result.ok) {
         await updateRace(teamId, (r) =>
@@ -114,10 +133,10 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
 
   if (race === undefined) return <Loading />;
 
-  if (race && started) {
+  if (race && startedAt !== null) {
     const { finishedAt } = timing(race.bundle.controls, race.punches);
     return finishedAt === null && !race.bundle.team.abandoned_at ? (
-      <RaceScreen race={race} punch={punch} abandon={abandon} />
+      <RaceScreen race={race} startedAt={startedAt} punch={punch} abandon={abandon} onCaptain={synchronise} />
     ) : (
       <Results race={race} switcher={switcher} onSync={synchronise} />
     );
@@ -131,11 +150,12 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
           <header className="grid gap-1">
             <h1>{race.bundle.event.name}</h1>
             <h2 className="text-muted-foreground">{race.bundle.team.name}</h2>
+            {race.bundle.team.captain && <Hint>{t.team.captainName(race.bundle.team.captain)}</Hint>}
             <Hint>{race.bundle.team.members.join(', ')}</Hint>
           </header>
         </>
       )}
-      <Checklist downloaded={Boolean(race)} busy={busy} download={download}>
+      <Checklist downloaded={Boolean(race)} gpsNeeded={!follower} busy={busy} download={download}>
         {message && <Message>{t.team.download[message]}</Message>}
         {gone && (
           <Button type="button" variant="destructive" onClick={() => forgetRace(teamId).then(() => location.reload())}>
@@ -146,9 +166,15 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
       {race && (
         <Panel className="ring-2 ring-accent/40">
           <h2>{t.team.start}</h2>
-          <Hint>{t.team.startHint}</Hint>
-          <CodeForm punch={punch} label={t.team.startCode} action={t.team.start} />
+          <Hint>{follower ? t.team.followHint : t.team.startHint}</Hint>
+          <CodeForm punch={punch} label={t.team.startCode} action={follower ? t.team.showMap : t.team.start} />
         </Panel>
+      )}
+      {race && follower && (
+        <div className="grid gap-2">
+          <Hint>{t.team.following}</Hint>
+          <CaptainButton bundle={race.bundle} onDone={synchronise} />
+        </div>
       )}
       {race && (
         <p className="flex items-center justify-between gap-3 pt-4 text-sm text-muted-foreground">
@@ -160,8 +186,10 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
   );
 }
 
-function Checklist({ downloaded, busy, download, children }: {
+function Checklist({ downloaded, gpsNeeded, busy, download, children }: {
   downloaded: boolean;
+  /** Only the captain's phone sends its position. */
+  gpsNeeded: boolean;
   busy: boolean;
   download: () => void;
   children: ReactNode;
@@ -173,7 +201,7 @@ function Checklist({ downloaded, busy, download, children }: {
     void navigator.serviceWorker?.ready.then(() => setOffline(true));
   }, []);
 
-  const ready = downloaded && offline && gps === 'ok';
+  const ready = downloaded && offline && (!gpsNeeded || gps === 'ok');
   return (
     <Panel>
       <h2 data-testid="ready" className={cn('flex items-center gap-2', ready && 'text-success')}>
@@ -189,18 +217,20 @@ function Checklist({ downloaded, busy, download, children }: {
             {busy ? t.team.downloading : downloaded ? t.team.update : t.team.get}
           </Button>
         </Check>
-        <Check ok={gps === 'ok'}>
-          {t.team.gpsAllowed}
-          {gps !== 'ok' && (
-            <Button type="button" size="sm" className="ml-auto" onClick={testGps} disabled={gps === 'pending'}>
-              {gps === 'pending' && <LoaderCircle aria-hidden className="animate-spin" />}
-              {gps === 'pending' ? t.team.allowing : t.team.allow}
-            </Button>
-          )}
-        </Check>
+        {gpsNeeded && (
+          <Check ok={gps === 'ok'}>
+            {t.team.gpsAllowed}
+            {gps !== 'ok' && (
+              <Button type="button" size="sm" className="ml-auto" onClick={testGps} disabled={gps === 'pending'}>
+                {gps === 'pending' && <LoaderCircle aria-hidden className="animate-spin" />}
+                {gps === 'pending' ? t.team.allowing : t.team.allow}
+              </Button>
+            )}
+          </Check>
+        )}
       </ul>
-      {gps === 'denied' && <Message>{t.team.gpsDenied}</Message>}
-      {gps === 'failed' && <Message>{t.team.gpsFailed}</Message>}
+      {gpsNeeded && gps === 'denied' && <Message>{t.team.gpsDenied}</Message>}
+      {gpsNeeded && gps === 'failed' && <Message>{t.team.gpsFailed}</Message>}
       {children}
       {ready && <Message tone="success">{t.team.readyHint}</Message>}
       <Hint>{t.team.homeScreen}</Hint>

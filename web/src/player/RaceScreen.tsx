@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { cn } from 'cn';
 import { ChevronDown, Flag, LogOut, MapPinOff, Phone, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CourseOverlay, Definitions } from '../components/CourseOverlay';
@@ -10,6 +11,7 @@ import { MapView, useObjectUrl } from '../components/MapView';
 import { useTracking, useWakeLock } from '../lib/device';
 import { DEFAULT_PENALTY_S, formatDuration, nextControl, penaltyMs, timing, type PunchResult } from '../lib/race';
 import type { StoredRace } from '../lib/store';
+import { CaptainButton } from './CaptainButton';
 
 const HOLD_MS = 1200;
 
@@ -62,21 +64,24 @@ export function CodeForm({ punch, label, action, penaltyS }: {
   );
 }
 
-export function RaceScreen({ race, punch, abandon }: {
+export function RaceScreen({ race, startedAt, punch, abandon, onCaptain }: {
   race: StoredRace;
+  startedAt: number;
   punch: (code: string) => Promise<PunchResult>;
   abandon: () => void;
+  onCaptain: () => Promise<void>;
 }) {
-  const { bundle, punches } = race;
+  const { bundle, punches, follower } = race;
   const { controls, map } = bundle;
   const now = useNow();
   const url = useObjectUrl(race.mapImage, map.image_path);
-  const gps = useTracking(bundle.team.id, true);
+  const gps = useTracking(bundle.team.id, !follower);
   const awake = useWakeLock(true);
   const [challenge, setChallenge] = useState('');
 
-  const { startedAt } = timing(controls, punches);
   const next = nextControl(controls, punches)!;
+  // A follower without the captain's start does not know where the team is.
+  const progressKnown = !follower || timing(controls, punches).startedAt !== null;
   const done = new Set(punches.map((p) => p.control_id));
   // Only controls validated while the screen is open are animated.
   const [doneOnOpening] = useState(done);
@@ -85,7 +90,7 @@ export function RaceScreen({ race, punch, abandon }: {
   useEffect(() => {
     current.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [next.id]);
-  const time = formatDuration(now - startedAt!);
+  const time = formatDuration(now - startedAt);
   const penaltyS = bundle.event.penalty_s ?? DEFAULT_PENALTY_S;
   const errors = race.errors?.length ?? 0;
 
@@ -106,22 +111,24 @@ export function RaceScreen({ race, punch, abandon }: {
             </p>
           )}
         </div>
-        <p className="grid text-center leading-tight whitespace-nowrap">
-          <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.race.next}</span>
-          <span className="text-xl font-bold text-accent" data-testid="next">
-            {next.kind === 'finish' ? t.race.toFinish : t.control(next.number)}
-          </span>
-        </p>
-        <AbandonButton abandon={abandon} />
+        {progressKnown && (
+          <p className="grid text-center leading-tight whitespace-nowrap">
+            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.race.next}</span>
+            <span className="text-xl font-bold text-accent" data-testid="next">
+              {next.kind === 'finish' ? t.race.toFinish : t.control(next.number)}
+            </span>
+          </p>
+        )}
+        {follower ? <Badge variant="secondary">{t.race.mapOnly}</Badge> : <AbandonButton abandon={abandon} />}
       </header>
       <ol className="mx-auto flex max-w-full shrink-0 gap-1.5 overflow-x-auto px-4 pt-1 pb-2" data-testid="order">
         {controls.slice(1).map((c) => (
-          <li key={c.id} ref={c === next ? current : undefined} aria-current={c === next ? 'step' : undefined}
+          <li key={c.id} ref={c === next ? current : undefined} aria-current={progressKnown && c === next ? 'step' : undefined}
             className={cn(
               'grid h-8 min-w-8 place-items-center rounded-full border px-2 text-sm font-semibold tabular-nums',
               done.has(c.id) && 'border-transparent bg-success text-white',
               done.has(c.id) && !doneOnOpening.has(c.id) && 'motion-safe:animate-punched',
-              c === next && 'border-accent bg-accent text-accent-foreground',
+              progressKnown && c === next && 'border-accent bg-accent text-accent-foreground',
             )}
           >
             {c.kind === 'finish' ? <><Flag aria-hidden className="size-4" /><span className="sr-only">{t.kinds.finish}</span></> : c.number}
@@ -142,7 +149,14 @@ export function RaceScreen({ race, punch, abandon }: {
             <Button type="button" variant="outline" size="sm" onClick={() => setChallenge('')}>OK</Button>
           </div>
         )}
-        <CodeForm punch={punchAndShow} label={t.race.codeOf(next.number)} action={t.race.validate} penaltyS={penaltyS} />
+        {follower ? (
+          <>
+            <p className="text-sm text-muted-foreground">{t.team.following}</p>
+            <CaptainButton bundle={bundle} onDone={onCaptain} />
+          </>
+        ) : (
+          <CodeForm punch={punchAndShow} label={t.race.codeOf(next.number)} action={t.race.validate} penaltyS={penaltyS} />
+        )}
         {gps === 'denied' && <p className="flex items-center gap-2 text-sm font-semibold text-destructive"><MapPinOff aria-hidden className="size-4" /> {t.race.gpsDenied}</p>}
         {!awake && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Sun aria-hidden className="size-3.5" /> {t.race.keepScreenOn}</p>}
         {/* The link sits on the title row, so that the open table keeps the full width. */}

@@ -15,7 +15,10 @@ export function Results({ race, switcher, onSync }: {
   onSync: () => void;
 }) {
   const { controls, event, team } = race.bundle;
-  const { startedAt, finishedAt } = timing(controls, race.punches);
+  const times = timing(controls, race.punches);
+  const { finishedAt } = times;
+  // A follower may get the finish before the start, if the organiser removed it.
+  const startedAt = times.startedAt ?? Date.parse(race.unlockedAt ?? '');
   const errors = race.errors ?? [];
   const penalty = penaltyMs(errors.length, event.penalty_s ?? DEFAULT_PENALTY_S);
   const pending = [...race.punches, ...errors].filter((p) => !p.synced).length;
@@ -46,10 +49,11 @@ export function Results({ race, switcher, onSync }: {
           </p>
         )}
       </Panel>
-      <p className={cn('flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium', pending || race.abandonPending ? 'bg-warning' : 'bg-success/10 text-success')}>
+      {/* A follower's phone has nothing to send. */}
+      {!race.follower && <p className={cn('flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium', pending || race.abandonPending ? 'bg-warning' : 'bg-success/10 text-success')}>
         {pending || race.abandonPending ? <CloudUpload aria-hidden className="size-5 shrink-0" /> : <CloudCheck aria-hidden className="size-5 shrink-0" />}
         <span data-testid="pending">{pending ? t.results.pending(pending) : race.abandonPending ? t.results.abandonPending : t.results.sent}</span>
-      </p>
+      </p>}
       <Panel>
         <h2>{t.results.splits}</h2>
         <Table>

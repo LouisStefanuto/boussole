@@ -145,7 +145,7 @@ export function LiveTab({ data, run }: TabProps) {
   const exportCsv = () => {
     const quote = (v: unknown) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
     const lines = [t.liveTab.csvHeader].concat(
-      rows.map((r) => [r.team.name, r.team.members.join(', '), String(r.done), String(r.route.length), String(r.wrong), formatDuration(r.penalty), r.elapsed === null ? '' : formatDuration(r.elapsed), r.finished ? t.common.yes : t.common.no, r.abandoned ? t.common.yes : t.common.no]),
+      rows.map((r) => [r.team.name, r.team.captain ?? '', r.team.members.join(', '), String(r.done), String(r.route.length), String(r.wrong), formatDuration(r.penalty), r.elapsed === null ? '' : formatDuration(r.elapsed), r.finished ? t.common.yes : t.common.no, r.abandoned ? t.common.yes : t.common.no]),
     );
     download(`${event.name}.csv`, '﻿' + lines.map((l) => l.map(quote).join(';')).join('\n'));
   };
