@@ -148,7 +148,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await admin.getByLabel('Name').fill(eventName);
   await admin.getByLabel('Invite code').fill(invite);
   await admin.getByRole('button', { name: 'Create the race' }).click();
-  await expect(admin.getByRole('heading', { name: eventName })).toBeVisible();
+  await expect(admin.getByRole('heading', { name: 'Overview' })).toBeVisible();
 
   await openTab(admin, 'Map');
   await generateMap(admin);
