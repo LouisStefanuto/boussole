@@ -182,6 +182,24 @@ test('from creating the race to the results, going offline on the way', async ({
   await openTab(admin, 'Courses');
   await admin.getByRole('button', { name: 'New course' }).click();
   await expect(admin.getByRole('heading', { name: /Course A/ })).toBeVisible();
+
+  // Drag the first control of the course to the end: the order is saved.
+  const rows = admin.locator('aside ol li');
+  await expect(rows).toHaveCount(3);
+  const initial = await rows.allInnerTexts();
+  const expected = [...initial.slice(1), initial[0]];
+  await rows.last().scrollIntoViewIfNeeded();
+  const from = (await rows.first().boundingBox())!;
+  const to = (await rows.last().boundingBox())!;
+  await admin.mouse.move(from.x + 60, from.y + from.height / 2);
+  await admin.mouse.down();
+  await admin.mouse.move(from.x + 60, to.y + to.height * 0.8, { steps: 10 });
+  const inserted = admin.waitForResponse((r) => r.url().includes('/course_controls') && r.request().method() === 'POST');
+  await admin.mouse.up();
+  await expect.poll(() => rows.allInnerTexts()).toEqual(expected);
+  await inserted;
+  await admin.reload();
+  await expect.poll(() => rows.allInnerTexts()).toEqual(expected);
   await admin.getByLabel('Variants').fill('3');
   await admin.getByRole('button', { name: 'Generate equivalent courses' }).click();
   await expect(admin.getByRole('button', { name: /^Course C/ })).toBeVisible();

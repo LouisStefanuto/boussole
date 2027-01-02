@@ -257,6 +257,7 @@ export const fr: Messages = {
     generate: 'Générer des parcours équivalents',
     variantsHint: 'Les variantes reprennent les balises du parcours affiché dans un autre ordre. Vérifiez que leurs longueurs restent proches.',
     crowFlies: (name, length) => `${name} (à vol d’oiseau : ${length})`,
+    dragToOrder: 'Faites glisser une balise pour changer l’ordre.',
     moveUp: 'Monter',
     moveDown: 'Descendre',
     remove: 'Retirer',
