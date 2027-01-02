@@ -212,8 +212,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(admin.getByLabel('Course of The Foxes')).not.toHaveValue('');
   await setStatus(admin, 'Race in progress');
 
-  await phone.getByRole('button', { name: /the map and course/ }).click();
-  await phone.getByRole('button', { name: 'Allow' }).click();
+  await phone.getByRole('button', { name: 'Download' }).click();
   await expect(phone.getByTestId('ready')).toHaveText('Ready');
   await phone.screenshot({ path: `${shots}/phone-ready.png`, fullPage: true });
 
