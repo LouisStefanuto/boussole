@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { ArrowLeft, Flag, LayoutDashboard, Map as MapIcon, Printer, Radio, Route, Users } from 'lucide-react';
+import { Flag, LayoutDashboard, Map as MapIcon, Printer, Radio, Route, Users } from 'lucide-react';
 import { Loading, Message, Page } from '../components/layout';
 import { AdminShell, SidebarLink } from './AdminShell';
 import { useEventData, type EventData, type Run } from './api';
@@ -9,6 +9,7 @@ import { LiveTab } from './LiveTab';
 import { MapTab } from './MapTab';
 import { OverviewTab } from './OverviewTab';
 import { PostersTab } from './PostersTab';
+import { RaceSwitcher } from './RaceSwitcher';
 import { TeamsTab } from './TeamsTab';
 
 export interface TabProps {
@@ -37,14 +38,7 @@ export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
     <AdminShell
       sidebar={
         <>
-          <SidebarLink href="#/admin" icon={ArrowLeft}>{t.admin.allRaces}</SidebarLink>
-          <div className="px-2.5">
-            <p className="text-sm font-semibold break-words">{data.event.name}</p>
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span aria-hidden className="size-2 rounded-full bg-primary" />
-              {t.status[data.event.status]}
-            </p>
-          </div>
+          <RaceSwitcher event={data.event} tab={key} />
           <nav className="flex gap-0.5 overflow-x-auto md:flex-col md:overflow-visible">
             {(Object.keys(TABS) as (keyof typeof TABS)[]).map((id) => (
               <SidebarLink key={id} href={`#/admin/${eventId}/${id}`} icon={TABS[id][1]} current={id === key}>

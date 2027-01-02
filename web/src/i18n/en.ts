@@ -139,6 +139,8 @@ export const en = {
     signOut: 'Sign out',
     races: 'Races',
     allRaces: 'All races',
+    switchRace: (name: string) => `Switch race (current: ${name})`,
+    findRace: 'Find a race…',
     newRace: 'New race',
     name: 'Name',
     inviteCode: 'Invite code',

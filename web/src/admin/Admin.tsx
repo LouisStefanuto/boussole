@@ -59,10 +59,10 @@ export default function Admin({ hash }: { hash: string }) {
     );
   }
   const [, , eventId, tab] = hash.split('/');
-  return eventId ? <EventPage key={eventId} eventId={eventId} tab={tab} /> : <Events />;
+  return eventId ? <EventPage key={eventId} eventId={eventId} tab={tab} /> : <Events creating={tab === 'new'} />;
 }
 
-function Events() {
+function Events({ creating }: { creating: boolean }) {
   const [events, setEvents] = useState<RaceEvent[]>([]);
   const [error, setError] = useState('');
 
@@ -127,7 +127,7 @@ function Events() {
         <Panel>
           <h2>{t.admin.newRace}</h2>
           <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <Field label={t.admin.name}><Input name="name" required maxLength={80} /></Field>
+            <Field label={t.admin.name}><Input name="name" required maxLength={80} autoFocus={creating} /></Field>
             <Field label={t.admin.inviteCode}><Input name="invite" required pattern="[A-Za-z0-9-]{3,20}" defaultValue={randomInvite()} /></Field>
             <Button type="submit"><Plus aria-hidden /> {t.admin.createRace}</Button>
           </form>
