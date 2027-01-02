@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { cn } from 'cn';
-import { ChevronDown, CloudCheck, CloudUpload, Flag, Lock, MapPin, MapPinOff, Phone, Sun } from 'lucide-react';
+import { ChevronDown, Flag, Lock, MapPinOff, Phone, Sun } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,9 +46,9 @@ export function CodeForm({ punch, label, action }: {
           className="h-14 text-center text-2xl font-semibold tracking-[0.4em] tabular-nums placeholder:text-muted-foreground/40" />
       </Field>
       <Button type="submit" variant="accent" size="lg" disabled={code.length !== 4}>{action}</Button>
-      {feedback && <Message tone={feedback.ok ? 'success' : 'error'} className="col-span-full">
-        {feedback.ok ? t.race.validated(feedback.control.number) : t.race.errors[feedback.reason]}
-      </Message>}
+      {feedback && !feedback.ok && <Message className="col-span-full">{t.race.errors[feedback.reason]}</Message>}
+      {/* Shown by the control turning green; said aloud to screen readers. */}
+      <span role="status" className="sr-only">{feedback?.ok && t.race.validated(feedback.control.number)}</span>
     </form>
   );
 }
@@ -66,7 +66,13 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
   const { startedAt } = timing(controls, punches);
   const next = nextControl(controls, punches)!;
   const done = new Set(punches.map((p) => p.control_id));
-  const pending = punches.filter((p) => !p.synced).length;
+  // Only controls validated while the screen is open are animated.
+  const [doneOnOpening] = useState(done);
+  const current = useRef<HTMLLIElement>(null);
+  // Keeps the next control in sight, and the one just validated before it.
+  useEffect(() => {
+    current.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [next.id]);
   const time = formatDuration(now - startedAt!);
 
   const punchAndShow = async (code: string) => {
@@ -89,12 +95,13 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
           <Lock aria-hidden /> {t.race.pocket}
         </Button>
       </header>
-      <ol className="mx-auto flex max-w-full shrink-0 gap-1.5 overflow-x-auto px-4 pb-2" data-testid="order">
+      <ol className="mx-auto flex max-w-full shrink-0 gap-1.5 overflow-x-auto px-4 pt-1 pb-2" data-testid="order">
         {controls.slice(1).map((c) => (
-          <li key={c.id} aria-current={c === next ? 'step' : undefined}
+          <li key={c.id} ref={c === next ? current : undefined} aria-current={c === next ? 'step' : undefined}
             className={cn(
               'grid h-8 min-w-8 place-items-center rounded-full border px-2 text-sm font-semibold tabular-nums',
-              done.has(c.id) && 'border-transparent bg-muted text-muted-foreground line-through',
+              done.has(c.id) && 'border-transparent bg-success text-white',
+              done.has(c.id) && !doneOnOpening.has(c.id) && 'motion-safe:animate-punched',
               c === next && 'border-accent bg-accent text-accent-foreground',
             )}
           >
@@ -117,29 +124,23 @@ export function RaceScreen({ race, punch }: { race: StoredRace; punch: (code: st
           </div>
         )}
         <CodeForm punch={punchAndShow} label={t.race.codeOf(next.number)} action={t.race.validate} />
-        <details className="group">
-          <summary className="flex items-center justify-between py-1 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            {t.race.descriptions}
-            <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
-          </summary>
-          <Definitions controls={controls} done={done} />
-        </details>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground [&_svg]:size-3.5">
-          <span className="flex items-center gap-1">
-            {pending ? <CloudUpload aria-hidden /> : <CloudCheck aria-hidden />}
-            <span data-testid="pending">{pending ? t.race.toSend(pending) : t.race.allSent}</span>
-          </span>
-          <span className="flex items-center gap-1">
-            {gps === 'denied' ? <MapPinOff aria-hidden /> : <MapPin aria-hidden />}
-            {t.race.gps[gps === 'ok' ? 'on' : gps === 'denied' ? 'denied' : 'waiting']}
-          </span>
-          {!awake && <span className="flex items-center gap-1"><Sun aria-hidden /> {t.race.keepScreenOn}</span>}
+        {gps === 'denied' && <p className="flex items-center gap-2 text-sm font-semibold text-destructive"><MapPinOff aria-hidden className="size-4" /> {t.race.gpsDenied}</p>}
+        {!awake && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Sun aria-hidden className="size-3.5" /> {t.race.keepScreenOn}</p>}
+        {/* The link sits on the title row, so that the open table keeps the full width. */}
+        <div className="relative">
+          <details className="group">
+            <summary className="flex items-center gap-1 py-1 text-sm font-medium [&::-webkit-details-marker]:hidden">
+              {t.race.descriptions}
+              <ChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />
+            </summary>
+            <Definitions controls={controls} done={done} />
+          </details>
           {bundle.event.contact && (
-            <a href={`tel:${bundle.event.contact}`} className="flex items-center gap-1 font-semibold text-primary underline underline-offset-2">
-              <Phone aria-hidden /> {t.race.callOrganiser}
+            <a href={`tel:${bundle.event.contact}`} className="absolute top-0 right-0 flex items-center gap-1 py-1 text-sm font-semibold text-primary underline underline-offset-2">
+              <Phone aria-hidden className="size-3.5" /> {t.race.callOrganiser}
             </a>
           )}
-        </p>
+        </div>
       </footer>
       {locked && <PocketLock time={time} unlock={() => setLocked(false)} />}
     </main>
