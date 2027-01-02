@@ -49,7 +49,8 @@ export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
         </>
       }
     >
-      <h1 className="break-words print:hidden">{key === 'overview' ? data.event.name : t.admin.tabs[key]}</h1>
+      {/* The overview goes without a visible title: the sidebar already names the race. */}
+      <h1 className={key === 'overview' ? 'sr-only' : 'break-words print:hidden'}>{key === 'overview' ? data.event.name : t.admin.tabs[key]}</h1>
       {error && <Message className="print:hidden">{error}</Message>}
       <Tab data={data} run={run} reload={reload} />
     </AdminShell>

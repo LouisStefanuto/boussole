@@ -164,11 +164,16 @@ export const fr: Messages = {
     createRace: 'Créer la course',
     confirmDeleteRace: (name) => `Supprimer « ${name} » avec ses équipes et ses résultats ? Cette action est définitive.`,
     status: 'Statut',
-    phone: 'Téléphone de l’organisateur',
     registrationLink: 'Lien d’inscription',
     tabs: { overview: 'Vue d’ensemble', map: 'Carte', controls: 'Balises', courses: 'Parcours', teams: 'Équipes', live: 'Direct', posters: 'Affiches' },
   },
   overviewTab: {
+    phones: 'Téléphones de l’organisation',
+    phone: (n) => `Téléphone ${n}`,
+    addPhone: 'Ajouter un numéro',
+    removePhone: (n) => `Retirer le téléphone ${n}`,
+    phonesSaved: 'Numéros enregistrés.',
+    phonesHint: 'Les équipes peuvent les appeler depuis l’écran de course.',
     preparation: 'Préparation',
     details: 'Informations',
     link: {

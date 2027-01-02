@@ -162,7 +162,14 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(admin.getByText('1:4000, about 1000 × 1000 m.')).toBeVisible();
 
   await openTab(admin, 'Overview');
-  await admin.getByLabel("Organiser's phone").fill('0600000000');
+  // Two numbers, stored once the form is sent: here with the Enter key.
+  await admin.getByLabel('Phone 1', { exact: true }).fill('0600000000');
+  await admin.getByRole('button', { name: 'Add a number' }).click();
+  await admin.getByLabel('Phone 2', { exact: true }).fill('07 11 22 33 44');
+  await admin.getByLabel('Phone 2', { exact: true }).press('Enter');
+  await expect(admin.getByText('Numbers saved.')).toBeVisible();
+  await admin.reload();
+  await expect(admin.getByLabel('Phone 2', { exact: true })).toHaveValue('07 11 22 33 44');
   await openTab(admin, 'Controls');
   const places = [[0.2, 0.8], [0.8, 0.2], [0.25, 0.25], [0.55, 0.45], [0.75, 0.75]];
   const items = admin.locator('aside .list li');
@@ -249,6 +256,8 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(phone.getByText('not the next one')).toBeVisible();
   await enter(phone, codes[0], 'Start');
   await expect(phone.getByTestId('chrono')).toBeVisible();
+  await expect(phone.getByRole('link', { name: '0600000000' })).toHaveAttribute('href', 'tel:0600000000');
+  await expect(phone.getByRole('link', { name: '07 11 22 33 44' })).toBeVisible();
   await expect(phone.getByTestId('order').getByRole('listitem')).toHaveText([...numbers.slice(1, -1).map(String), 'Finish']);
   await expect(phone.getByTestId('next')).toHaveText(`Control ${numbers[1]}`);
   const wrong = ['0000', '0001', '0002', '0003', '0004', '0005'].find((c) => !codes.includes(c))!;

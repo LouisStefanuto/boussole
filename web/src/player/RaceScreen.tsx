@@ -8,7 +8,7 @@ import { CourseOverlay, Definitions } from '../components/CourseOverlay';
 import { Field, Message } from '../components/layout';
 import { MapView, useObjectUrl } from '../components/MapView';
 import { useTracking, useWakeLock } from '../lib/device';
-import { DEFAULT_PENALTY_S, formatDuration, nextControl, penaltyMs, timing, type PunchResult } from '../lib/race';
+import { DEFAULT_PENALTY_S, formatDuration, nextControl, penaltyMs, phoneNumbers, timing, type PunchResult } from '../lib/race';
 import type { StoredRace } from '../lib/store';
 
 const HOLD_MS = 1200;
@@ -88,6 +88,7 @@ export function RaceScreen({ race, punch, abandon }: {
   const time = formatDuration(now - startedAt!);
   const penaltyS = bundle.event.penalty_s ?? DEFAULT_PENALTY_S;
   const errors = race.errors?.length ?? 0;
+  const phones = phoneNumbers(bundle.event.contact);
 
   const punchAndShow = async (code: string) => {
     const result = await punch(code);
@@ -154,12 +155,23 @@ export function RaceScreen({ race, punch, abandon }: {
             </summary>
             <Definitions controls={controls} done={done} />
           </details>
-          {bundle.event.contact && (
-            <a href={`tel:${bundle.event.contact}`} className="absolute top-0 right-0 flex items-center gap-1 py-1 text-sm font-semibold text-primary underline underline-offset-2">
+          {phones.length === 1 && (
+            <a href={`tel:${phones[0]}`} className="absolute top-0 right-0 flex items-center gap-1 py-1 text-sm font-semibold text-primary underline underline-offset-2">
               <Phone aria-hidden className="size-3.5" /> {t.race.callOrganiser}
             </a>
           )}
         </div>
+        {/* Several numbers are listed, so that the team can try another one. */}
+        {phones.length > 1 && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span>{t.race.callOrganiser}</span>
+            {phones.map((phone) => (
+              <a key={phone} href={`tel:${phone}`} className="flex items-center gap-1 py-1 font-semibold text-primary underline underline-offset-2">
+                <Phone aria-hidden className="size-3.5" /> {phone}
+              </a>
+            ))}
+          </p>
+        )}
       </footer>
     </main>
   );

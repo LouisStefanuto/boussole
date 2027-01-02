@@ -164,11 +164,16 @@ export const en = {
     createRace: 'Create the race',
     confirmDeleteRace: (name: string) => `Delete "${name}" with its teams and results? This cannot be undone.`,
     status: 'Status',
-    phone: 'Organiser\'s phone',
     registrationLink: 'Registration link',
     tabs: { overview: 'Overview', map: 'Map', controls: 'Controls', courses: 'Courses', teams: 'Teams', live: 'Live', posters: 'Posters' },
   },
   overviewTab: {
+    phones: 'Organisers’ phones',
+    phone: (n: number) => `Phone ${n}`,
+    addPhone: 'Add a number',
+    removePhone: (n: number) => `Remove phone ${n}`,
+    phonesSaved: 'Numbers saved.',
+    phonesHint: 'Teams can call them from the race screen.',
     preparation: 'Preparation',
     details: 'Information',
     link: {

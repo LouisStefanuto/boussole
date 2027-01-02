@@ -6,7 +6,7 @@ export interface RaceEvent {
   name: string;
   invite_code: string;
   status: Status;
-  contact: string; // organiser's phone number
+  contact: string; // organisers' phone numbers, comma-separated
   penalty_s: number; // added to the time for each wrong code
 }
 
