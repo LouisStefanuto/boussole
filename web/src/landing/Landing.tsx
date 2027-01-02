@@ -1,6 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { TopBar } from '../components/layout';
 import { language, t } from '../i18n';
 import { ACTIVE } from '../player/Player';
@@ -20,34 +19,6 @@ const PHOTOGRAPHERS = [
   ['Jametlene Reskp', 'reskp'],
   ['Timur Shakerzianov', 'timur_shakerzianov'],
 ];
-
-/** Shown greyed in the empty field: obviously not a real race code. */
-const EXAMPLE_CODE = 'ABC123';
-
-/** The race code form. Submitted without a code, it says where to get one. */
-function Join() {
-  const [missing, setMissing] = useState(false);
-
-  const join = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const code = String(new FormData(e.currentTarget).get('invite')).trim().toUpperCase();
-    if (!code || code === EXAMPLE_CODE) return setMissing(true);
-    location.hash = `#/?invite=${encodeURIComponent(code)}`;
-  };
-
-  return (
-    <div className="join-block">
-      <label htmlFor="invite">{t.register.raceCode}</label>
-      <form onSubmit={join} className="join">
-        <Input id="invite" name="invite" placeholder={EXAMPLE_CODE} onChange={() => setMissing(false)}
-          aria-invalid={missing} aria-describedby={missing ? 'invite-hint' : undefined} autoCapitalize="characters" autoComplete="off" />
-        <Button type="submit" variant="accent">{t.landing.join}</Button>
-      </form>
-      {/* Always laid out, so that showing it does not move the rest of the page. */}
-      <p id="invite-hint" role={missing ? 'alert' : undefined} className={missing ? 'join-hint' : 'join-hint invisible'}>{t.landing.noCode}</p>
-    </div>
-  );
-}
 
 /** The three symbols of an orienteering course: start, control, finish. */
 function CourseSymbol({ step }: { step: number }) {
@@ -79,13 +50,9 @@ export default function Landing() {
           <div className="hero-copy">
             <h1>{text.title}</h1>
             <p>{text.lead}</p>
-            {racing ? (
-              <Button asChild variant="accent" size="lg" className="justify-self-start">
-                <a href="#/play">{text.resume}</a>
-              </Button>
-            ) : (
-              <Join />
-            )}
+            <Button asChild variant="accent" size="lg" className="justify-self-start">
+              <a href="#/play">{racing ? text.resume : text.join}</a>
+            </Button>
           </div>
           <img className="phone hero-phone" src={screen('phone-race')} alt={text.phoneShot} />
         </section>

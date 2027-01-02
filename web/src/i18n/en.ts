@@ -33,9 +33,8 @@ export const en = {
     organiser: 'Organiser sign-in',
     title: 'Orienteering with friends, on your phones',
     lead: 'A real orienteering race near home, with no control units or electronic chips.',
-    join: 'Join',
+    join: 'Join a race',
     resume: 'Resume my race',
-    noCode: 'You get your code from whoever organises the race.',
     stepsTitle: 'A race in three steps',
     steps: [
       { title: 'Draw the course', text: 'Pick an area, generate the map, click to place the controls and print one poster for each.' },

@@ -33,9 +33,8 @@ export const fr: Messages = {
     organiser: 'Espace organisation',
     title: 'La course d’orientation entre amis, sur vos téléphones',
     lead: 'Une vraie course d’orientation près de chez vous, sans boîtiers ni puces électroniques.',
-    join: 'Rejoindre',
+    join: 'Rejoindre une course',
     resume: 'Reprendre ma course',
-    noCode: 'Votre code vous est donné par la personne qui organise la course.',
     stepsTitle: 'Une course en trois étapes',
     steps: [
       { title: 'Tracez le parcours', text: 'Choisissez un terrain, générez la carte, placez les balises d’un clic et imprimez une affiche pour chacune.' },
