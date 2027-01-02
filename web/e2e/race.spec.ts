@@ -260,7 +260,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await phone.reload();
   await expect(phone.getByTestId('next')).toHaveText(`Control ${numbers[2]}`);
   await expect(phone.getByRole('img', { name: /Orienteering map/ })).toBeVisible();
-  await expect(phone.getByTestId('pending')).toHaveText('2 to send');
+  await expect(phone.getByTestId('order').locator('li.bg-success')).toHaveCount(1);
   await phone.screenshot({ path: `${shots}/phone-race.png` });
 
   await phone.getByRole('button', { name: 'Pocket' }).click();
