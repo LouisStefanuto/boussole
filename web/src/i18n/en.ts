@@ -255,6 +255,7 @@ export const en = {
     generate: 'Generate equivalent courses',
     variantsHint: 'Variants reuse the controls of the displayed course in another order. Check that their lengths stay close.',
     crowFlies: (name: string, length: string) => `${name} (as the crow flies: ${length})`,
+    dragToOrder: 'Drag a control to change the order.',
     moveUp: 'Move up',
     moveDown: 'Move down',
     remove: 'Remove',
