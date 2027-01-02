@@ -11,8 +11,6 @@ import { check, db } from './api';
 
 const ITEM = 'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm hover:bg-muted';
 
-const Avatar = () => <span aria-hidden className="size-5 shrink-0 rounded-full bg-primary" />;
-
 export function RaceSwitcher({ event, tab }: { event: RaceEvent; tab: string }) {
   const [open, setOpen] = useState(false);
   const [races, setRaces] = useState<RaceEvent[]>([]);
@@ -52,7 +50,6 @@ export function RaceSwitcher({ event, tab }: { event: RaceEvent; tab: string }) 
         aria-label={t.admin.switchRace(event.name)}
         className="flex w-full items-center gap-2 rounded-md border bg-card px-2.5 py-2 text-left text-sm hover:bg-muted"
       >
-        <Avatar />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{event.name}</span>
           <span className="block truncate text-xs text-muted-foreground">{t.status[event.status]}</span>
@@ -86,7 +83,6 @@ export function RaceSwitcher({ event, tab }: { event: RaceEvent; tab: string }) 
                   className={`${ITEM} aria-current:bg-secondary`}
                   onClick={() => setOpen(false)}
                 >
-                  <Avatar />
                   <span className="min-w-0 flex-1 truncate">{race.name}</span>
                   {race.status === 'running' && <Badge>{t.status.running}</Badge>}
                   {race.id === event.id && <Check aria-hidden className="size-4 shrink-0" />}
