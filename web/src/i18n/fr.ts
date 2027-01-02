@@ -144,7 +144,31 @@ export const fr: Messages = {
     status: 'Statut',
     phone: 'Téléphone de l’organisateur',
     registrationLink: 'Lien d’inscription',
-    tabs: { map: 'Carte', controls: 'Balises', courses: 'Parcours', teams: 'Équipes', live: 'Direct', posters: 'Affiches' },
+    tabs: { overview: 'Vue d’ensemble', map: 'Carte', controls: 'Balises', courses: 'Parcours', teams: 'Équipes', live: 'Direct', posters: 'Affiches' },
+  },
+  overviewTab: {
+    preparation: 'Préparation',
+    details: 'Informations',
+    link: {
+      active: 'Actif',
+      inactive: 'Inactif',
+      copy: 'Copier le lien',
+      copied: 'Lien copié',
+      hint: {
+        draft: 'Il fonctionnera dès que vous ouvrirez les inscriptions.',
+        open: 'Partagez-le avec les équipes.',
+        running: 'Les retardataires peuvent encore l’utiliser.',
+        finished: 'Les inscriptions sont fermées : le lien ne fonctionne plus.',
+      },
+    },
+    noMap: 'Pas encore créée',
+    about: {
+      draft: 'Les équipes ne peuvent pas encore s’inscrire.',
+      open: 'Les équipes peuvent s’inscrire avec le lien ci-dessous.',
+      running: 'La carte, les balises et les parcours sont figés. Les retardataires peuvent encore s’inscrire.',
+      finished: 'Les inscriptions sont fermées et les équipes voient le classement.',
+    },
+    advance: { open: 'Ouvrir les inscriptions', running: 'Lancer la course', finished: 'Terminer la course' },
   },
   mapTab: {
     unreadableImage: 'Ce fichier n’est pas une image lisible (PNG ou JPEG).',

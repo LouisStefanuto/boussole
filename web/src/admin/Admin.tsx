@@ -1,11 +1,12 @@
 import { serverMessage, t } from '../i18n';
-import { LogOut, Plus, Trash2 } from 'lucide-react';
+import { Flag, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, Loading, Message, Page, Panel, TopBar } from '../components/layout';
 import type { RaceEvent } from '../lib/types';
+import { AdminShell, SidebarLink } from './AdminShell';
 import { check, db, randomInvite } from './api';
 import { EventPage } from './EventPage';
 
@@ -101,24 +102,25 @@ function Events() {
   };
 
   return (
-    <>
-      <TopBar>
-        <Button type="button" variant="ghost" onClick={() => db.auth.signOut().then(() => location.reload())}>
-          <LogOut aria-hidden /> {t.admin.signOut}
-        </Button>
-      </TopBar>
-      <Page wide className="max-w-3xl">
+    <AdminShell
+      sidebar={
+        <nav className="grid">
+          <SidebarLink href="#/admin" icon={Flag} current>{t.admin.races}</SidebarLink>
+        </nav>
+      }
+    >
+      <div className="grid w-full max-w-3xl gap-4">
         <h1>{t.admin.races}</h1>
         {error && <Message>{error}</Message>}
-        <ul className="grid gap-2">
+        <ul className="divide-y border-y">
           {events.map((ev) => (
             <li key={ev.id}>
-              <Panel className="flex-row flex-wrap items-center py-3">
+              <div className="flex flex-wrap items-center gap-3 py-3">
                 <a href={`#/admin/${ev.id}`} className="min-w-0 flex-1 text-base font-semibold text-primary hover:underline">{ev.name}</a>
                 <Badge variant={ev.status === 'running' ? 'default' : 'secondary'}>{t.status[ev.status]}</Badge>
                 <code className="text-muted-foreground">{ev.invite_code}</code>
                 <Button type="button" variant="destructive" size="sm" onClick={() => remove(ev)}><Trash2 aria-hidden /> {t.common.delete}</Button>
-              </Panel>
+              </div>
             </li>
           ))}
         </ul>
@@ -130,7 +132,7 @@ function Events() {
             <Button type="submit"><Plus aria-hidden /> {t.admin.createRace}</Button>
           </form>
         </Panel>
-      </Page>
-    </>
+      </div>
+    </AdminShell>
   );
 }

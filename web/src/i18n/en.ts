@@ -144,7 +144,31 @@ export const en = {
     status: 'Status',
     phone: 'Organiser\'s phone',
     registrationLink: 'Registration link',
-    tabs: { map: 'Map', controls: 'Controls', courses: 'Courses', teams: 'Teams', live: 'Live', posters: 'Posters' },
+    tabs: { overview: 'Overview', map: 'Map', controls: 'Controls', courses: 'Courses', teams: 'Teams', live: 'Live', posters: 'Posters' },
+  },
+  overviewTab: {
+    preparation: 'Preparation',
+    details: 'Information',
+    link: {
+      active: 'Active',
+      inactive: 'Inactive',
+      copy: 'Copy the link',
+      copied: 'Link copied',
+      hint: {
+        draft: 'It will work once you open registration.',
+        open: 'Share it with the teams.',
+        running: 'Late teams can still use it.',
+        finished: 'Registration is closed: the link no longer works.',
+      } as Record<Status, string>,
+    },
+    noMap: 'Not created yet',
+    about: {
+      draft: 'Teams cannot register yet.',
+      open: 'Teams can register with the link below.',
+      running: 'The map, controls and courses are frozen. Late teams can still register.',
+      finished: 'Registration is closed and teams can see the leaderboard.',
+    } as Record<Status, string>,
+    advance: { open: 'Open registration', running: 'Start the race', finished: 'Finish the race' },
   },
   mapTab: {
     unreadableImage: 'This file is not a readable image (PNG or JPEG).',

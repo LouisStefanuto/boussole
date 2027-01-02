@@ -31,7 +31,7 @@ export function Loading() {
   );
 }
 
-/** The header of the home, sign-in and organiser pages: the logo leads back to the root. */
+/** The header of the home and organiser sign-in pages: the logo leads back to the root. */
 export function TopBar({ children }: { children?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 bg-card px-[clamp(1.25rem,5vw,5rem)] pt-[calc(1rem+env(safe-area-inset-top))] pb-4 print:hidden">
