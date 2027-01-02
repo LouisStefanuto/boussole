@@ -3,7 +3,6 @@ import { t } from '../i18n';
 import { cn } from 'cn';
 import { LogOut, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { LanguagePicker } from '../components/LanguagePicker';
 import logo from '../landing/logo.svg';
 import { db } from './api';
 
@@ -34,11 +33,10 @@ export function AdminShell({ sidebar, children }: { sidebar: ReactNode; children
           <img src={logo} alt="Boussole" className="h-7" />
         </a>
         {sidebar}
-        <div className="flex items-center justify-between gap-2 md:mt-auto md:flex-col md:items-start">
+        <div className="flex md:mt-auto">
           <button type="button" className={cn(ITEM, 'text-muted-foreground hover:bg-muted hover:text-foreground')} onClick={() => db.auth.signOut().then(() => location.reload())}>
             <LogOut aria-hidden className="size-4" /> {t.admin.signOut}
           </button>
-          <LanguagePicker />
         </div>
       </aside>
       <main className="@container min-w-0 px-4 pt-6 pb-12 md:px-8 print:p-0">
