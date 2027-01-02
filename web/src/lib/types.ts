@@ -49,7 +49,10 @@ export interface Team {
   event_id: string;
   name: string;
   join_code: string;
+  /** Captain's name; absent from races stored by earlier versions. */
+  captain?: string;
   members: string[];
+  /** The captain's phone, the only one that records the race. */
   device_user_id: string | null;
   course_id: string | null;
   /** When the team gave up during the race. */

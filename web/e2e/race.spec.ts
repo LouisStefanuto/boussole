@@ -111,7 +111,7 @@ async function setStatus(page: Page, name: string) {
   await expect(step).toHaveAttribute('aria-current', 'step');
 }
 
-async function enter(page: Page, code: string, button: 'Start' | 'Validate') {
+async function enter(page: Page, code: string, button: 'Start' | 'Validate' | 'Show the map') {
   await page.getByPlaceholder('0000').fill(code);
   await page.getByRole('button', { name: button, exact: true }).click();
 }
@@ -221,6 +221,7 @@ test('from creating the race to the results, going offline on the way', async ({
   await phone.goto(`/#/?invite=${invite}`);
   await expect(phone.getByRole('heading', { name: eventName })).toBeVisible();
   await phone.getByLabel('Team name').fill('The Foxes');
+  await phone.getByLabel('Captain').fill('Cleo');
   await phone.getByLabel(/Teammates/).fill('Ana, Bo');
   await phone.getByRole('button', { name: 'Create the team' }).click();
   await expect(phone.getByText('not assigned a course yet')).toBeVisible();
@@ -233,6 +234,19 @@ test('from creating the race to the results, going offline on the way', async ({
   await phone.getByRole('button', { name: 'Download' }).click();
   await expect(phone.getByTestId('ready')).toHaveText('Ready');
   await phone.screenshot({ path: `${shots}/phone-ready.png`, fullPage: true });
+
+  // A teammate joins on a second phone, to have the map too.
+  const joinCode = (await phone.getByTestId('join-code').innerText()).trim();
+  const mateContext = await browser.newContext({ ...devices['Pixel 7'] });
+  await mateContext.addInitScript(() => localStorage.setItem('boussole-language', 'en'));
+  const mate = await mateContext.newPage();
+  mate.on('pageerror', (e) => errors.push(e.message));
+  await mate.goto(`/#/?invite=${invite}`);
+  await mate.getByRole('button', { name: 'Join a team' }).click();
+  await mate.getByLabel('Team code').fill(joinCode);
+  await mate.getByRole('button', { name: 'Join the team' }).click();
+  await expect(mate.getByTestId('ready')).toHaveText('Ready');
+  await expect(mate.getByText('Captain: Cleo')).toBeVisible();
 
   // The right answers, read on the server side.
   const team = (await root.from('teams').select('id, course_id, events!inner(invite_code)').eq('events.invite_code', invite).single()).data!;
@@ -301,6 +315,10 @@ test('from creating the race to the results, going offline on the way', async ({
   await row.getByRole('button', { name: 'Validate next' }).click();
   await expect(row).toContainText('5/5');
 
+  // The teammate's phone follows, and has nothing to send.
+  await expect(mate.getByRole('heading', { name: 'Finished!' })).toBeVisible({ timeout: 30_000 });
+  await expect(mate.getByTestId('pending')).toBeHidden();
+
   await setStatus(admin, 'Finished');
   await phone.reload();
   await expect(phone.getByRole('heading', { name: 'Leaderboard' })).toBeVisible({ timeout: 30_000 });
@@ -338,6 +356,7 @@ test('a team quits the race, without network', async ({ page, context }) => {
 
   await page.goto(`/#/?invite=${code}`);
   await page.getByLabel('Team name').fill('Snails');
+  await page.getByLabel('Captain').fill('Sam');
   await page.getByRole('button', { name: 'Create the team' }).click();
   await expect(page.getByText('not assigned a course yet')).toBeVisible();
   await root.from('teams').update({ course_id: course.id }).eq('event_id', event.id);
@@ -380,6 +399,75 @@ test('a team quits the race, without network', async ({ page, context }) => {
   await root.from('events').delete().eq('id', event.id);
 });
 
+test('a teammate sees the map without network, and can take over as captain', async ({ browser }) => {
+  const insert = async (table: string, row: object) => {
+    const { data, error } = await root.from(table).insert(row).select().single();
+    if (error) throw error;
+    return data;
+  };
+  const code = `MATE${run}`.toUpperCase();
+  const event = await insert('events', { name: `Mate ${run}`, invite_code: code, status: 'open' });
+  const phone = async () => {
+    const context = await browser.newContext({ ...devices['Pixel 7'] });
+    await context.addInitScript(() => localStorage.setItem('boussole-language', 'en'));
+    const page = await context.newPage();
+    page.on('dialog', (d) => d.accept());
+    return { context, page };
+  };
+  const captain = await phone();
+  const mate = await phone();
+
+  await captain.page.goto('/');
+  const map = await fakeMap(captain.page);
+  const path = `${event.id}/map.png`;
+  await root.storage.from('maps').upload(path, map.image.buffer, { contentType: 'image/png' });
+  const georef = JSON.parse(map.meta.buffer.toString()).georef;
+  await insert('maps', { event_id: event.id, image_path: path, width_px: 1000, height_px: 1000, scale: 4000, georef });
+  const course = await insert('courses', { event_id: event.id, name: 'A' });
+  for (const [position, kind] of ['start', 'control', 'finish'].entries()) {
+    const control = await insert('controls', { event_id: event.id, number: position, kind, x_px: 200 + position * 200, y_px: 500 });
+    await insert('control_secrets', { control_id: control.id, code: `${position + 1}111` });
+    await insert('course_controls', { course_id: course.id, position, control_id: control.id });
+  }
+
+  await captain.page.goto(`/#/?invite=${code}`);
+  await captain.page.getByLabel('Team name').fill('Moles');
+  await captain.page.getByLabel('Captain').fill('Mo');
+  await captain.page.getByRole('button', { name: 'Create the team' }).click();
+  await expect(captain.page.getByText('not assigned a course yet')).toBeVisible();
+  const team = await root.from('teams').update({ course_id: course.id }).eq('event_id', event.id).select('join_code').single();
+
+  await mate.page.goto(`/#/?invite=${code}`);
+  await mate.page.getByRole('button', { name: 'Join a team' }).click();
+  await mate.page.getByLabel('Team code').fill(team.data!.join_code);
+  await mate.page.getByRole('button', { name: 'Join the team' }).click();
+  await expect(mate.page.getByTestId('ready')).toHaveText('Ready');
+
+  // Without network, the start code opens the map but records nothing.
+  await mate.context.setOffline(true);
+  await enter(mate.page, '1111', 'Show the map');
+  await expect(mate.page.getByRole('img', { name: /Orienteering map/ })).toBeVisible();
+  await expect(mate.page.getByPlaceholder('0000')).toBeHidden();
+  await expect(mate.page.getByRole('button', { name: 'Quit', exact: true })).toBeHidden();
+  await mate.page.screenshot({ path: `${shots}/phone-follower.png` });
+  expect((await root.from('punches').select('id, teams!inner(event_id)').eq('teams.event_id', event.id)).data).toEqual([]);
+
+  // The captain starts; the teammate then takes the role over.
+  await captain.page.reload();
+  await enter(captain.page, '1111', 'Start');
+  await expect(captain.page.getByTestId('chrono')).toBeVisible();
+  await mate.context.setOffline(false);
+  await expect(mate.page.getByTestId('next')).toHaveText('Control 1', { timeout: 30_000 });
+  await mate.page.getByRole('button', { name: 'Become the captain' }).click();
+  await enter(mate.page, '2111', 'Validate');
+  await expect(mate.page.getByTestId('next')).toHaveText('To the finish');
+  // The previous captain's phone keeps the map only.
+  await expect(captain.page.getByText('Map only')).toBeVisible({ timeout: 30_000 });
+  await expect(captain.page.getByPlaceholder('0000')).toBeHidden();
+
+  await root.from('events').delete().eq('id', event.id);
+});
+
 test('the registration link says when it cannot be used yet, or any more', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('boussole-language', 'en'));
   const race = async (name: string, status: string) => {
@@ -398,6 +486,7 @@ test('the registration link says when it cannot be used yet, or any more', async
   await root.from('events').update({ status: 'open' }).eq('invite_code', first.code);
   await page.getByRole('button', { name: 'Check again' }).click();
   await page.getByLabel('Team name').fill('Owls');
+  await page.getByLabel('Captain').fill('Olive');
   await page.getByRole('button', { name: 'Create the team' }).click();
   await expect(page.getByText('not assigned a course yet')).toBeVisible();
 

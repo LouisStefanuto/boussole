@@ -24,7 +24,9 @@ Open `/#/admin` on your site and sign in with your organiser account.
 
 ## What to tell the teams
 
-One phone per team. Before the start, while it still has network:
+The captain's phone runs the race: it alone validates the controls and sends the
+team's position. Teammates can have the map on their own phones. Before the
+start, while there is still network:
 
 > [!IMPORTANT]
 > Install the app **before** creating the team, and always open it from the home
@@ -33,11 +35,18 @@ One phone per team. Before the start, while it still has network:
 1. Open the registration link and add the app to the home screen.
 2. Open the app from the home screen, enter the race code (found at the end of
    the registration link) and click *Continue*.
-3. Create the team (*Create a team*).
+3. The captain creates the team (*Create a team*), naming themselves and the
+   teammates. The others choose *Join a team*, enter the team code shown on the
+   captain's phone and keep *Teammate: map only*.
 4. Follow the checklist until it shows **Ready**.
 
 During the race, keep the app open and bring a spare battery. The organiser sees
 each team's position.
+
+A teammate's phone shows the map once they enter the start code, or as soon as
+the captain's start reaches it. Progress is only updated when both phones have
+network. If the captain's phone fails, a teammate taps *Become the captain*
+(this needs network).
 
 To give up, a team holds the *Quit* button at the top of the map, then
 confirms. This cannot be undone from the app; the *Live* tab shows it.

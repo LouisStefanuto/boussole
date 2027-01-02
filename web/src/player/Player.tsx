@@ -116,6 +116,7 @@ function Register({ invite, onDone, onCancel }: {
 }) {
   const [race, setRace] = useState<Race | null>(null);
   const [mode, setMode] = useState<'create' | 'join'>('create');
+  const [role, setRole] = useState<'follower' | 'captain'>('follower');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const draft = race?.status === 'draft';
@@ -161,9 +162,9 @@ function Register({ invite, onDone, onCancel }: {
         show(code, await findRace(code));
       } else if (mode === 'create') {
         const members = value('members').split(/[,\n]/).map((m) => m.trim()).filter(Boolean);
-        onDone(await createTeam(race.invite, value('name'), members));
+        onDone(await createTeam(race.invite, value('name'), value('captain'), members));
       } else {
-        onDone(await joinTeam(race.invite, value('code')));
+        onDone(await joinTeam(race.invite, value('code'), role === 'captain'));
       }
     });
   };
@@ -210,17 +211,27 @@ function Register({ invite, onDone, onCancel }: {
               ) : mode === 'create' ? (
                 <>
                   <Field label={t.register.teamName}><Input name="name" required maxLength={40} autoComplete="off" /></Field>
+                  <Field label={t.register.captain}><Input name="captain" required maxLength={40} autoComplete="off" /></Field>
                   <Field label={t.register.teammates}><Input name="members" autoComplete="off" /></Field>
-                  <Hint>{t.register.onePhone}</Hint>
+                  <Hint>{t.register.captainPhone}</Hint>
                 </>
               ) : (
                 <>
                   <Field label={t.register.teamCode}><Input name="code" required autoCapitalize="characters" autoComplete="off" /></Field>
-                  <Hint>{t.register.takeOverHint}</Hint>
+                  <fieldset className="grid gap-2">
+                    <legend className="mb-2 text-sm font-medium">{t.register.role}</legend>
+                    {(['follower', 'captain'] as const).map((id) => (
+                      <label key={id} className="flex items-center gap-2 text-sm">
+                        <input type="radio" name="role" className="size-4 accent-primary" checked={role === id} onChange={() => setRole(id)} />
+                        {t.register.roles[id]}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <Hint>{t.register.roleHints[role]}</Hint>
                 </>
               )}
               {error && <Message>{error}</Message>}
-              <Button type="submit" disabled={busy}>{!race ? t.register.continue : mode === 'create' ? t.register.create : t.register.takeOver}</Button>
+              <Button type="submit" disabled={busy}>{!race ? t.register.continue : mode === 'create' ? t.register.create : t.register.join}</Button>
             </form>
           )}
         </Panel>
