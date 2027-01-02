@@ -104,6 +104,20 @@ describe.skipIf(!url)('permissions', () => {
     expect(ok(await admin.from('positions').select('*').eq('team_id', ids.alice))).toHaveLength(1);
   });
 
+  it('keeps the wrong codes of a team, once, and out of reach of the others', async () => {
+    const error = { id: crypto.randomUUID(), team_id: ids.alice, control_id: ids.a, code_entered: '0000', entered_at: new Date().toISOString() };
+    const send = () => alice.from('punch_errors').upsert([error], { onConflict: 'id', ignoreDuplicates: true });
+    ok(await send());
+    ok(await send());
+    expect(ok(await alice.from('punch_errors').select('id'))).toHaveLength(1);
+    expect(ok(await bob.from('punch_errors').select('id'))).toEqual([]);
+    expect((await bob.from('punch_errors').insert({ ...error, id: crypto.randomUUID() })).error).toBeTruthy();
+    // A team cannot take back its penalty.
+    await alice.from('punch_errors').delete().eq('id', error.id);
+    const rows = ok(await admin.rpc('leaderboard', { p_event: ids.event }));
+    expect(rows.find((r: { team_id: string }) => r.team_id === ids.alice).errors).toBe(1);
+  });
+
   it('gives a race name from its code, except for drafts', async () => {
     const visitor = await player();
     expect(ok(await visitor.rpc('race_name', { p_invite: invite.toLowerCase() }))).toBe('Test');

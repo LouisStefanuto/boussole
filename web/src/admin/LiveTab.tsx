@@ -9,8 +9,9 @@ import { MapView, useObjectUrl } from '../components/MapView';
 import { mmToPx, CourseOverlay } from '../components/CourseOverlay';
 import { toPixel } from '../lib/geo';
 import { addPositions, emptyTraces, fetchSince } from '../lib/positions';
-import { formatDuration, nextControl, timing } from '../lib/race';
-import type { LocalPunch, Position, Punch, Team } from '../lib/types';
+import { formatDuration, nextControl, penaltyMs, timing } from '../lib/race';
+import type { LocalPunch, Position, Punch, PunchError, Team } from '../lib/types';
+import { ErrorsPanel } from './ErrorsPanel';
 import { check, db, download, fetchAll } from './api';
 import type { TabProps } from './EventPage';
 
@@ -19,6 +20,7 @@ const COLORS = ['#d7191c', '#2b6cb0', '#1a9641', '#e66101', '#5e3c99', '#008080'
 export function LiveTab({ data, run }: TabProps) {
   const url = useObjectUrl(data.mapImage);
   const [punches, setPunches] = useState<Punch[]>([]);
+  const [errors, setErrors] = useState<PunchError[]>([]);
   const [positions, setPositions] = useState<Position[]>([]);
   const [focus, setFocus] = useState('');
   const [error, setError] = useState('');
@@ -35,6 +37,7 @@ export function LiveTab({ data, run }: TabProps) {
     try {
       const ids = (check(await db.from('teams').select('id').eq('event_id', eventId)) as { id: string }[]).map((t) => t.id);
       setPunches(await fetchAll<Punch>((a, b) => db.from('punches').select('*').in('team_id', ids).order('punched_at').order('id').range(a, b)));
+      setErrors(await fetchAll<PunchError>((a, b) => db.from('punch_errors').select('*').in('team_id', ids).order('entered_at').order('id').range(a, b)));
       const before = traces.current;
       const since = fetchSince(before);
       const rows = await fetchAll<Position>((a, b) => {
@@ -84,6 +87,7 @@ export function LiveTab({ data, run }: TabProps) {
     };
     const channel = db.channel(`live-${eventId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'punches' }, soon)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'punch_errors' }, soon)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'positions' }, soon)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'positions' }, () => {
         reset();
@@ -104,8 +108,11 @@ export function LiveTab({ data, run }: TabProps) {
     const trace = positions.filter((p) => p.team_id === team.id);
     const { startedAt, finishedAt } = timing(route, mine);
     const done = route.filter((c) => mine.some((p) => p.control_id === c.id)).length;
-    const elapsed = startedAt === null ? null : (finishedAt ?? now) - startedAt;
-    return { team, color: COLORS[i % COLORS.length], route, mine, trace, done, elapsed, finished: finishedAt !== null, last: trace.at(-1) };
+    const wrong = errors.filter((e) => e.team_id === team.id).length;
+    const penalty = penaltyMs(wrong, event.penalty_s);
+    // The time that ranks the team: penalties included.
+    const elapsed = startedAt === null ? null : (finishedAt ?? now) - startedAt + penalty;
+    return { team, color: COLORS[i % COLORS.length], route, mine, trace, done, wrong, penalty, elapsed, finished: finishedAt !== null, last: trace.at(-1) };
   });
 
   const validateNext = (team: Team) => {
@@ -130,7 +137,7 @@ export function LiveTab({ data, run }: TabProps) {
   const exportCsv = () => {
     const quote = (v: unknown) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
     const lines = [t.liveTab.csvHeader].concat(
-      rows.map((r) => [r.team.name, r.team.members.join(', '), String(r.done), String(r.route.length), r.elapsed === null ? '' : formatDuration(r.elapsed), r.finished ? t.common.yes : t.common.no]),
+      rows.map((r) => [r.team.name, r.team.members.join(', '), String(r.done), String(r.route.length), String(r.wrong), formatDuration(r.penalty), r.elapsed === null ? '' : formatDuration(r.elapsed), r.finished ? t.common.yes : t.common.no]),
     );
     download(`${event.name}.csv`, '﻿' + lines.map((l) => l.map(quote).join(';')).join('\n'));
   };
@@ -154,7 +161,7 @@ export function LiveTab({ data, run }: TabProps) {
       <Panel>
         <Table>
           <TableHeader>
-            <TableRow><TableHead>{t.liveTab.team}</TableHead><TableHead>{t.liveTab.progress}</TableHead><TableHead>{t.liveTab.time}</TableHead><TableHead>{t.liveTab.position}</TableHead><TableHead>{t.liveTab.corrections}</TableHead></TableRow>
+            <TableRow><TableHead>{t.liveTab.team}</TableHead><TableHead>{t.liveTab.progress}</TableHead><TableHead>{t.liveTab.errors}</TableHead><TableHead>{t.liveTab.time}</TableHead><TableHead>{t.liveTab.position}</TableHead><TableHead>{t.liveTab.corrections}</TableHead></TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((r) => (
@@ -170,7 +177,11 @@ export function LiveTab({ data, run }: TabProps) {
                     {r.done}/{r.route.length}{r.finished && <Check aria-label={t.liveTab.finish} className="size-4 text-success" />}
                   </span>
                 </TableCell>
-                <TableCell className="tabular-nums">{r.elapsed === null ? '—' : formatDuration(r.elapsed)}</TableCell>
+                <TableCell className={cn('tabular-nums', r.wrong && 'font-semibold text-destructive')} data-testid="errors">{r.wrong}</TableCell>
+                <TableCell className="tabular-nums">
+                  {r.elapsed === null ? '—' : formatDuration(r.elapsed)}
+                  {r.penalty > 0 && <span className="block text-xs text-destructive">{t.liveTab.ofWhich(formatDuration(r.penalty))}</span>}
+                </TableCell>
                 <TableCell className="text-muted-foreground tabular-nums">{age(r.last)}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">
@@ -187,6 +198,19 @@ export function LiveTab({ data, run }: TabProps) {
         <Button type="button" variant="outline" onClick={exportCsv}><Download aria-hidden /> {t.liveTab.exportCsv}</Button>
         <Button type="button" variant="destructive" onClick={purge}><Trash2 aria-hidden /> {t.liveTab.deletePositions}</Button>
       </div>
+      <ErrorsPanel
+        errors={errors}
+        teams={teams}
+        controls={data.controls}
+        codes={codes}
+        remove={(error) => {
+          if (!confirm(t.liveTab.confirmDeleteError(teams.find((x) => x.id === error.team_id)!.name))) return;
+          void run(async () => {
+            check(await db.from('punch_errors').delete().eq('id', error.id));
+            await load();
+          });
+        }}
+      />
       {map && url && (
         <div className="admin-map">
           <MapView src={url} width={map.width_px} height={map.height_px}>

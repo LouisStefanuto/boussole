@@ -1,10 +1,11 @@
 import { openDB } from 'idb';
-import type { Bundle, LocalPunch, Position } from './types';
+import type { Bundle, LocalError, LocalPunch, Position } from './types';
 
 export interface StoredRace {
   bundle: Bundle;
   mapImage: Blob;
   punches: LocalPunch[];
+  errors?: LocalError[]; // absent from races stored by earlier versions
 }
 
 const db = openDB('boussole', 1, {
