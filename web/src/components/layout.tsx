@@ -1,6 +1,5 @@
 // Layout building blocks shared by the player and organiser screens.
 import { t } from '../i18n';
-import { LanguagePicker } from './LanguagePicker';
 import logo from '../landing/logo.svg';
 import { cn } from 'cn';
 import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
@@ -40,7 +39,6 @@ export function TopBar({ children }: { children?: ReactNode }) {
       </a>
       <nav className="flex items-center gap-5 text-[.9375rem] font-medium">
         {children}
-        <LanguagePicker />
       </nav>
     </header>
   );

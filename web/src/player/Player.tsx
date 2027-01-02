@@ -1,4 +1,3 @@
-import { LanguagePicker } from '../components/LanguagePicker';
 import { t } from '../i18n';
 import { cn } from 'cn';
 import { Plus } from 'lucide-react';
@@ -6,10 +5,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Field, Hint, Loading, Message, Page, Panel, TopBar } from '../components/layout';
+import { Field, Hint, Loading, Message, Panel } from '../components/layout';
 import { createTeam, findRace, joinTeam, myTeams } from '../lib/player';
 import { allRaces } from '../lib/store';
 import type { Team } from '../lib/types';
+import { JoinLayout } from './JoinLayout';
 import { TeamScreen } from './TeamScreen';
 
 export const ACTIVE = 'boussole-active-team';
@@ -82,7 +82,6 @@ export function Player({ hash }: { hash: string }) {
           <Button type="button" variant="ghost" size="sm" className="-ml-3 justify-self-start" onClick={() => setAdding(true)}>
             <Plus aria-hidden /> {t.register.joinAnother}
           </Button>
-          <LanguagePicker className="justify-self-end" />
         </div>
       }
     />
@@ -134,9 +133,7 @@ function Register({ invite, onDone, onCancel }: {
   };
 
   return (
-    <>
-      <TopBar />
-      <Page>
+    <JoinLayout>
         {race && (
           <>
             <div className="flex items-center justify-between gap-3">
@@ -157,7 +154,7 @@ function Register({ invite, onDone, onCancel }: {
           {/* The key stops input from carrying over between forms. */}
           <form key={race ? mode : 'race'} onSubmit={submit} className="grid gap-4">
             {!race ? (
-              <Field label={t.register.raceCode}><Input name="invite" required defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
+              <Field label={t.register.raceCode}><Input name="invite" required autoFocus placeholder="ABC123" defaultValue={invite} autoCapitalize="characters" autoComplete="off" /></Field>
             ) : mode === 'create' ? (
               <>
                 <Field label={t.register.teamName}><Input name="name" required maxLength={40} autoComplete="off" /></Field>
@@ -175,7 +172,6 @@ function Register({ invite, onDone, onCancel }: {
             {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>}
           </form>
         </Panel>
-      </Page>
-    </>
+    </JoinLayout>
   );
 }

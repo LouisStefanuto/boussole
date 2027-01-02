@@ -107,14 +107,8 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
           <header className="grid gap-1">
             <h1>{race.bundle.event.name}</h1>
             <h2 className="text-muted-foreground">{race.bundle.team.name}</h2>
-          </header>
-          <Panel>
-            <p className="flex items-center justify-between gap-3">
-              <span className="text-sm text-muted-foreground">{t.team.codeToSwitch}</span>
-              <strong className="font-mono text-2xl tracking-widest" data-testid="join-code">{race.bundle.team.join_code}</strong>
-            </p>
             <Hint>{race.bundle.team.members.join(', ')}</Hint>
-          </Panel>
+          </header>
         </>
       )}
       <Checklist downloaded={Boolean(race)} />
@@ -134,6 +128,12 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
           <Hint>{t.team.startHint}</Hint>
           <CodeForm punch={punch} label={t.team.startCode} action={t.team.start} />
         </Panel>
+      )}
+      {race && (
+        <p className="flex items-center justify-between gap-3 pt-4 text-sm text-muted-foreground">
+          <span>{t.team.codeToSwitch}</span>
+          <strong className="font-mono text-base tracking-widest" data-testid="join-code">{race.bundle.team.join_code}</strong>
+        </p>
       )}
     </Page>
   );
