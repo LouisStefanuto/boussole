@@ -174,7 +174,7 @@ function Register({ invite, onDone, onCancel }: {
   };
 
   return (
-    <JoinLayout>
+    <JoinLayout back={onCancel}>
         {race && (
           <>
             <div className="flex items-center justify-between gap-3">
@@ -201,7 +201,6 @@ function Register({ invite, onDone, onCancel }: {
               <Hint>{t.register.notOpenHint}</Hint>
               {error && <Message>{error}</Message>}
               <Button type="button" disabled={busy} onClick={() => attempt(async () => show(race.invite, await findRace(race.invite)))}>{t.register.checkAgain}</Button>
-              {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>}
             </div>
           ) : (
             // The key stops input from carrying over between forms.
@@ -222,7 +221,6 @@ function Register({ invite, onDone, onCancel }: {
               )}
               {error && <Message>{error}</Message>}
               <Button type="submit" disabled={busy}>{!race ? t.register.continue : mode === 'create' ? t.register.create : t.register.takeOver}</Button>
-              {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>}
             </form>
           )}
         </Panel>

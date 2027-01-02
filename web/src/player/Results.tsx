@@ -24,7 +24,11 @@ export function Results({ race, switcher, onSync }: {
   const endedAt = finishedAt ?? Date.parse(abandonedAt!);
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
 
-  useEffect(onSync, [onSync]);
+  // The braces matter: React would call a returned promise as a cleanup, and
+  // crash on leaving this screen.
+  useEffect(() => {
+    void onSync();
+  }, [onSync]);
   useEffect(() => {
     if (event.status === 'finished') leaderboard(event.id).then(setRows, () => {});
   }, [event.id, event.status]);

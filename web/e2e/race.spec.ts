@@ -362,6 +362,12 @@ test('a team quits the race, without network', async ({ page, context }) => {
   const team = await root.from('teams').select('abandoned_at').eq('event_id', event.id).single();
   expect(team.data?.abandoned_at).toBeTruthy();
 
+  // Leaving the results for another registration, and coming back.
+  await page.getByRole('button', { name: 'Join another race' }).click();
+  await expect(page.getByLabel('Race code')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('heading', { name: 'Race abandoned' })).toBeVisible();
+
   await root.from('events').delete().eq('id', event.id);
 });
 
@@ -392,7 +398,7 @@ test('the registration link says when it cannot be used yet, or any more', async
   await expect(page.getByText('Registration is closed.')).toBeVisible();
   await expect(page.getByLabel('Team code')).toBeVisible();
   await expect(page.getByLabel('Team name')).toBeHidden();
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByText('not assigned a course yet')).toBeVisible();
 
   // The link of the team's own race leads back to it.
