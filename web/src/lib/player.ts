@@ -91,7 +91,7 @@ export async function downloadRace(teamId: string): Promise<Download> {
   await exclusive(async () => {
     const previous = await store.loadRace(teamId);
     // Started during the download: the course no longer changes.
-    if (previous?.punches.some((p) => !p.synced)) return;
+    if (previous?.abandonPending || previous?.punches.some((p) => !p.synced)) return;
     await store.saveRace({ bundle, mapImage, punches: mergePunches(previous?.punches ?? [], remote) });
   });
   return { ready: true };
@@ -107,7 +107,7 @@ export function refresh(teamId: string): Promise<void> {
 async function pull(teamId: string): Promise<void> {
   const race = await store.loadRace(teamId);
   if (!race) return;
-  const team = check(await supabase.from('teams').select('id').eq('id', teamId).maybeSingle());
+  const team = check(await supabase.from('teams').select('*').eq('id', teamId).maybeSingle()) as Team | null;
   if (!team) return; // team taken over elsewhere: leave everything as is
   const remote = check(await supabase.from('punches').select('*').eq('team_id', teamId)) as never[];
   const event = check(
@@ -115,7 +115,8 @@ async function pull(teamId: string): Promise<void> {
   ) as RaceEvent;
   await store.updateRace(teamId, (r) => ({
     ...r,
-    bundle: { ...r.bundle, event },
+    // The organiser's data wins, except over what is still to be sent.
+    bundle: { ...r.bundle, event, team: r.abandonPending ? r.bundle.team : team },
     punches: mergePunches(r.punches, remote),
   }));
 }
@@ -146,6 +147,12 @@ export function sync(): Promise<number> {
           }));
         }
       },
+      abandons: async () => (await store.allRaces())
+        .filter((r) => r.abandonPending)
+        .map((r) => ({ team_id: r.bundle.team.id, abandoned_at: r.bundle.team.abandoned_at! })),
+      markAbandonSent: async (teamId) => {
+        await store.updateRace(teamId, (r) => ({ ...r, abandonPending: false }));
+      },
       positions: store.pendingPositions,
       dropPositions: store.dropPositions,
     },
@@ -156,6 +163,9 @@ export function sync(): Promise<number> {
             .from('punches')
             .upsert(punches, { onConflict: 'team_id,control_id', ignoreDuplicates: true }),
         );
+      },
+      sendAbandon: async ({ team_id, abandoned_at }) => {
+        check(await supabase.rpc('abandon_team', { p_team: team_id, p_at: abandoned_at }));
       },
       sendPositions: async (positions) => {
         check(

@@ -130,6 +130,16 @@ describe.skipIf(!url)('permissions', () => {
     expect(ok(await alice.rpc('leaderboard', { p_event: ids.event }))).toHaveLength(2);
   });
 
+  it('lets a team give up, for itself only', async () => {
+    const at = '2027-01-02T10:00:00+00:00';
+    expect((await bob.rpc('abandon_team', { p_team: ids.alice, p_at: at })).error).toBeTruthy();
+    ok(await bob.rpc('abandon_team', { p_team: ids.bob, p_at: at }));
+    ok(await bob.rpc('abandon_team', { p_team: ids.bob, p_at: new Date().toISOString() })); // resend
+    expect(ok(await admin.from('teams').select('abandoned_at').eq('id', ids.bob).single()).abandoned_at).toBe(at);
+    const rows = ok(await alice.rpc('leaderboard', { p_event: ids.event }));
+    expect(rows.map((r: { abandoned: boolean }) => r.abandoned)).toEqual([false, true]);
+  });
+
   it('transfers the team to another phone', async () => {
     const code = ok(await alice.from('teams').select('join_code').single()).join_code;
     const other = await player();

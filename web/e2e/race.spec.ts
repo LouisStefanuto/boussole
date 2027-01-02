@@ -263,10 +263,10 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(phone.getByTestId('order').locator('li.bg-success')).toHaveCount(1);
   await phone.screenshot({ path: `${shots}/phone-race.png` });
 
-  await phone.getByRole('button', { name: 'Pocket' }).click();
-  const unlock = phone.getByRole('button', { name: 'Hold to unlock' });
-  await unlock.click({ delay: 1500 });
-  await expect(unlock).toBeHidden();
+  // A short tap does not quit the race.
+  await phone.getByRole('button', { name: 'Quit', exact: true }).click();
+  await expect(phone.getByText('Hold to quit the race')).toBeVisible();
+  await expect(phone.getByRole('alertdialog')).toBeHidden();
 
   // GPS keeps running offline: the position is sent when the network returns.
   await context.setGeolocation({ latitude: 45.004, longitude: 4.605, accuracy: 5 });
@@ -307,6 +307,57 @@ test('from creating the race to the results, going offline on the way', async ({
   await expect(admin.getByRole('link', { name: eventName })).toHaveCount(0);
 
   expect(errors).toEqual([]);
+});
+
+test('a team quits the race, without network', async ({ page, context }) => {
+  await page.addInitScript(() => localStorage.setItem('boussole-language', 'en'));
+  const insert = async (table: string, row: object) => {
+    const { data, error } = await root.from(table).insert(row).select().single();
+    if (error) throw error;
+    return data;
+  };
+  const code = `QUIT${run}`.toUpperCase();
+  const event = await insert('events', { name: `Quit ${run}`, invite_code: code, status: 'open' });
+  const path = `${event.id}/map.png`;
+  await page.goto('/');
+  const map = await fakeMap(page);
+  await root.storage.from('maps').upload(path, map.image.buffer, { contentType: 'image/png' });
+  const georef = JSON.parse(map.meta.buffer.toString()).georef;
+  await insert('maps', { event_id: event.id, image_path: path, width_px: 1000, height_px: 1000, scale: 4000, georef });
+  const course = await insert('courses', { event_id: event.id, name: 'A' });
+  for (const [position, kind] of ['start', 'control', 'finish'].entries()) {
+    const control = await insert('controls', { event_id: event.id, number: position, kind, x_px: 200 + position * 200, y_px: 500 });
+    await insert('control_secrets', { control_id: control.id, code: `${position + 1}111` });
+    await insert('course_controls', { course_id: course.id, position, control_id: control.id });
+  }
+
+  await page.goto(`/#/?invite=${code}`);
+  await page.getByLabel('Team name').fill('Snails');
+  await page.getByRole('button', { name: 'Create the team' }).click();
+  await expect(page.getByText('not assigned a course yet')).toBeVisible();
+  await root.from('teams').update({ course_id: course.id }).eq('event_id', event.id);
+  await page.reload();
+  await expect(page.getByTestId('join-code')).toBeVisible();
+  await expect(page.getByPlaceholder('0000')).toBeVisible();
+
+  await context.setOffline(true);
+  await enter(page, '1111', 'Start');
+  const quit = page.getByRole('button', { name: 'Quit', exact: true });
+  await quit.click({ delay: 1500 });
+  await page.getByRole('button', { name: 'Keep racing' }).click();
+  await expect(page.getByTestId('chrono')).toBeVisible();
+  await quit.click({ delay: 1500 });
+  await page.screenshot({ path: `${shots}/phone-quit.png` });
+  await page.getByRole('button', { name: 'Quit the race' }).click();
+  await expect(page.getByRole('heading', { name: 'Race abandoned' })).toBeVisible();
+  await expect(page.getByTestId('pending')).toContainText('to send');
+
+  await context.setOffline(false);
+  await expect(page.getByTestId('pending')).toHaveText('Results sent to the organiser.', { timeout: 30_000 });
+  const team = await root.from('teams').select('abandoned_at').eq('event_id', event.id).single();
+  expect(team.data?.abandoned_at).toBeTruthy();
+
+  await root.from('events').delete().eq('id', event.id);
 });
 
 test('the registration link says when it cannot be used yet, or any more', async ({ page }) => {

@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { cn } from 'cn';
 import { Check, Download, Trash2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Message, Panel } from '../components/layout';
@@ -19,6 +20,7 @@ const COLORS = ['#d7191c', '#2b6cb0', '#1a9641', '#e66101', '#5e3c99', '#008080'
 export function LiveTab({ data, run }: TabProps) {
   const url = useObjectUrl(data.mapImage);
   const [punches, setPunches] = useState<Punch[]>([]);
+  const [abandoned, setAbandoned] = useState(new Map<string, string | null>());
   const [positions, setPositions] = useState<Position[]>([]);
   const [focus, setFocus] = useState('');
   const [error, setError] = useState('');
@@ -33,7 +35,9 @@ export function LiveTab({ data, run }: TabProps) {
 
   const fetchRace = useCallback(async () => {
     try {
-      const ids = (check(await db.from('teams').select('id').eq('event_id', eventId)) as { id: string }[]).map((t) => t.id);
+      const current = check(await db.from('teams').select('*').eq('event_id', eventId)) as Team[];
+      setAbandoned(new Map(current.map((t) => [t.id, t.abandoned_at])));
+      const ids = current.map((t) => t.id);
       setPunches(await fetchAll<Punch>((a, b) => db.from('punches').select('*').in('team_id', ids).order('punched_at').order('id').range(a, b)));
       const before = traces.current;
       const since = fetchSince(before);
@@ -84,6 +88,7 @@ export function LiveTab({ data, run }: TabProps) {
     };
     const channel = db.channel(`live-${eventId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'punches' }, soon)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'teams' }, soon)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'positions' }, soon)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'positions' }, () => {
         reset();
@@ -104,8 +109,11 @@ export function LiveTab({ data, run }: TabProps) {
     const trace = positions.filter((p) => p.team_id === team.id);
     const { startedAt, finishedAt } = timing(route, mine);
     const done = route.filter((c) => mine.some((p) => p.control_id === c.id)).length;
-    const elapsed = startedAt === null ? null : (finishedAt ?? now) - startedAt;
-    return { team, color: COLORS[i % COLORS.length], route, mine, trace, done, elapsed, finished: finishedAt !== null, last: trace.at(-1) };
+    // Crossing the finish line outweighs an earlier withdrawal.
+    const abandonedAt = finishedAt === null ? abandoned.get(team.id) : null;
+    const end = finishedAt ?? (abandonedAt ? Date.parse(abandonedAt) : now);
+    const elapsed = startedAt === null ? null : end - startedAt;
+    return { team, color: COLORS[i % COLORS.length], route, mine, trace, done, elapsed, finished: finishedAt !== null, abandoned: Boolean(abandonedAt), last: trace.at(-1) };
   });
 
   const validateNext = (team: Team) => {
@@ -130,7 +138,7 @@ export function LiveTab({ data, run }: TabProps) {
   const exportCsv = () => {
     const quote = (v: unknown) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`;
     const lines = [t.liveTab.csvHeader].concat(
-      rows.map((r) => [r.team.name, r.team.members.join(', '), String(r.done), String(r.route.length), r.elapsed === null ? '' : formatDuration(r.elapsed), r.finished ? t.common.yes : t.common.no]),
+      rows.map((r) => [r.team.name, r.team.members.join(', '), String(r.done), String(r.route.length), r.elapsed === null ? '' : formatDuration(r.elapsed), r.finished ? t.common.yes : t.common.no, r.abandoned ? t.common.yes : t.common.no]),
     );
     download(`${event.name}.csv`, '﻿' + lines.map((l) => l.map(quote).join(';')).join('\n'));
   };
@@ -168,13 +176,14 @@ export function LiveTab({ data, run }: TabProps) {
                 <TableCell className="tabular-nums">
                   <span className="flex items-center gap-1">
                     {r.done}/{r.route.length}{r.finished && <Check aria-label={t.liveTab.finish} className="size-4 text-success" />}
+                    {r.abandoned && <Badge variant="secondary">{t.liveTab.abandoned}</Badge>}
                   </span>
                 </TableCell>
                 <TableCell className="tabular-nums">{r.elapsed === null ? '—' : formatDuration(r.elapsed)}</TableCell>
                 <TableCell className="text-muted-foreground tabular-nums">{age(r.last)}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => validateNext(r.team)} disabled={!r.route.length || r.done === r.route.length}><Check aria-hidden /> {t.liveTab.validateNext}</Button>
+                    <Button type="button" variant="outline" size="sm" onClick={() => validateNext(r.team)} disabled={!r.route.length || r.done === r.route.length || r.abandoned}><Check aria-hidden /> {t.liveTab.validateNext}</Button>
                     <Button type="button" variant="ghost" size="sm" onClick={() => undo(r.team)} disabled={!r.mine.length}><Undo2 aria-hidden /> {t.liveTab.undoLast}</Button>
                   </div>
                 </TableCell>

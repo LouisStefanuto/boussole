@@ -51,6 +51,8 @@ export interface Team {
   members: string[];
   device_user_id: string | null;
   course_id: string | null;
+  /** When the team gave up during the race. */
+  abandoned_at: string | null;
 }
 
 export interface Punch {
@@ -91,4 +93,5 @@ export interface LeaderboardRow {
   punched: number;
   total: number;
   duration_s: number | null;
+  abandoned: boolean;
 }

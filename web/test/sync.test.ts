@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flush, type Remote, type SyncStore } from '../src/lib/sync';
+import { flush, type Abandon, type Remote, type SyncStore } from '../src/lib/sync';
 import type { LocalPunch, Position } from '../src/lib/types';
 
 const punch = (id: string): LocalPunch => ({
@@ -7,10 +7,14 @@ const punch = (id: string): LocalPunch => ({
 });
 const position: Position = { team_id: 't', recorded_at: 'x', lat: 45, lon: 4, accuracy_m: 5 };
 
-function memory(punches: LocalPunch[], positions: Position[]) {
+function memory(punches: LocalPunch[], positions: Position[], abandons: Abandon[] = []) {
   const store: SyncStore = {
     punches: async () => punches,
     markSynced: async (ids) => punches.forEach((p) => ids.includes(p.id) && (p.synced = true)),
+    abandons: async () => [...abandons],
+    markAbandonSent: async (teamId) => {
+      abandons.splice(abandons.findIndex((a) => a.team_id === teamId), 1);
+    },
     positions: async () => [...positions],
     dropPositions: async (sent) => {
       for (const p of sent) positions.splice(positions.indexOf(p), 1);
@@ -25,6 +29,7 @@ describe('flush', () => {
     const down: Remote = {
       sendPunches: async () => { throw new Error('offline'); },
       sendPositions: async () => { throw new Error('offline'); },
+      sendAbandon: async () => { throw new Error('offline'); },
     };
     expect(await flush(store, down)).toBe(2);
     expect(punches[0].synced).toBe(false);
@@ -34,6 +39,7 @@ describe('flush', () => {
     const up: Remote = {
       sendPunches: async (p) => { sent.push(...p.map((x) => x.id)); },
       sendPositions: async () => {},
+      sendAbandon: async () => {},
     };
     await flush(store, up);
     await flush(store, up);
@@ -46,7 +52,17 @@ describe('flush', () => {
     await flush(store, {
       sendPunches: async ([p]) => { if (p.id === 'a') throw new Error('rejected'); },
       sendPositions: async () => {},
+      sendAbandon: async () => {},
     });
     expect(punches.map((p) => p.synced)).toEqual([false, true]);
+  });
+
+  it('keeps a withdrawal queued until the server has it', async () => {
+    const { store } = memory([], [], [{ team_id: 't', abandoned_at: 'x' }]);
+    const up: Remote = { sendPunches: async () => {}, sendPositions: async () => {}, sendAbandon: async () => {} };
+    expect(await flush(store, { ...up, sendAbandon: async () => { throw new Error('offline'); } })).toBe(1);
+    expect(await store.abandons()).toHaveLength(1);
+    await flush(store, up);
+    expect(await store.abandons()).toHaveLength(0);
   });
 });

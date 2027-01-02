@@ -17,6 +17,9 @@ export function Results({ race, switcher, onSync }: {
   const { controls, event, team } = race.bundle;
   const { startedAt, finishedAt } = timing(controls, race.punches);
   const pending = race.punches.filter((p) => !p.synced).length;
+  // Crossing the finish line outweighs an earlier withdrawal.
+  const abandonedAt = finishedAt === null ? team.abandoned_at : null;
+  const endedAt = finishedAt ?? Date.parse(abandonedAt!);
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
 
   useEffect(onSync, [onSync]);
@@ -28,13 +31,13 @@ export function Results({ race, switcher, onSync }: {
     <Page>
       {switcher}
       <Panel className="items-center bg-primary py-6 text-center text-primary-foreground">
-        <h1>{t.results.finished}</h1>
+        <h1>{abandonedAt ? t.results.abandoned : t.results.finished}</h1>
         <h2 className="opacity-80">{team.name}</h2>
-        <p className="text-6xl font-bold tracking-tight tabular-nums" data-testid="final-time">{formatDuration(finishedAt! - startedAt!)}</p>
+        <p className="text-6xl font-bold tracking-tight tabular-nums" data-testid="final-time">{formatDuration(endedAt - startedAt!)}</p>
       </Panel>
-      <p className={cn('flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium', pending ? 'bg-warning' : 'bg-success/10 text-success')}>
-        {pending ? <CloudUpload aria-hidden className="size-5 shrink-0" /> : <CloudCheck aria-hidden className="size-5 shrink-0" />}
-        <span data-testid="pending">{pending ? t.results.pending(pending) : t.results.sent}</span>
+      <p className={cn('flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium', pending || race.abandonPending ? 'bg-warning' : 'bg-success/10 text-success')}>
+        {pending || race.abandonPending ? <CloudUpload aria-hidden className="size-5 shrink-0" /> : <CloudCheck aria-hidden className="size-5 shrink-0" />}
+        <span data-testid="pending">{pending ? t.results.pending(pending) : race.abandonPending ? t.results.abandonPending : t.results.sent}</span>
       </p>
       <Panel>
         <h2>{t.results.splits}</h2>
@@ -60,7 +63,7 @@ export function Results({ race, switcher, onSync }: {
               <li key={r.team_id} className={cn('flex items-center gap-3 rounded-lg px-2 py-2', r.team_id === team.id && 'bg-muted font-semibold')}>
                 <span className="grid size-7 place-items-center rounded-full bg-secondary text-sm font-semibold tabular-nums">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate">{r.team_name}</span>
-                <span className="tabular-nums">{r.duration_s === null ? t.results.progress(r.punched, r.total) : formatDuration(r.duration_s * 1000)}</span>
+                <span className="tabular-nums">{r.abandoned ? t.results.gaveUp : r.duration_s === null ? t.results.progress(r.punched, r.total) : formatDuration(r.duration_s * 1000)}</span>
               </li>
             ))}
           </ol>

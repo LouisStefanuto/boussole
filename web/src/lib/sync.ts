@@ -1,8 +1,15 @@
 import type { LocalPunch, Position, Punch } from './types';
 
+export interface Abandon {
+  team_id: string;
+  abandoned_at: string;
+}
+
 export interface SyncStore {
   punches(): Promise<LocalPunch[]>;
   markSynced(ids: string[]): Promise<void>;
+  abandons(): Promise<Abandon[]>;
+  markAbandonSent(teamId: string): Promise<void>;
   positions(limit: number): Promise<Position[]>;
   dropPositions(sent: Position[]): Promise<void>;
 }
@@ -11,6 +18,7 @@ export interface Remote {
   /** These uploads must be idempotent. */
   sendPunches(punches: Punch[]): Promise<void>;
   sendPositions(positions: Position[]): Promise<void>;
+  sendAbandon(abandon: Abandon): Promise<void>;
 }
 
 const BATCH = 500;
@@ -26,6 +34,14 @@ export async function flush(store: SyncStore, remote: Remote): Promise<number> {
     try {
       await remote.sendPunches([punch]);
       await store.markSynced([punch.id]);
+    } catch {
+      errors++;
+    }
+  }
+  for (const abandon of await store.abandons()) {
+    try {
+      await remote.sendAbandon(abandon);
+      await store.markAbandonSent(abandon.team_id);
     } catch {
       errors++;
     }
