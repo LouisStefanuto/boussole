@@ -1,42 +1,10 @@
-/* Same forest veil, headline face, white card and orange action as the home page. */
-.join-page {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-
-  .join-hero {
-    position: relative;
-    isolation: isolate;
-    flex: 1;
-    display: grid;
-    align-content: center;
-    gap: 2rem;
-    padding: 2.5rem clamp(1.25rem, 5vw, 5rem);
-    color: #fff;
-    /* Shows while the photo loads, or without network. */
-    background: #0f2e1d;
-  }
-  .join-hero > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
-  .join-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, rgb(8 28 16 / .92) 25%, rgb(8 28 16 / .65) 60%, rgb(8 28 16 / .35)); }
-
-  .join-copy { display: grid; gap: 1rem; max-width: 36rem; }
-  .join-copy h1 { font-family: 'Bricolage Grotesque Variable', var(--font-sans); font-size: clamp(2.4rem, 5.2vw, 4.5rem); font-weight: 750; line-height: 1.02; letter-spacing: -0.025em; text-wrap: balance; }
-  .join-copy p { font-size: 1.1875rem; }
-
-  /* What sits directly on the photo is white; the cards keep their own colours. */
-  .join-form { width: 100%; margin: 0; padding: 0; color: #fff; }
-  .join-form > div > button, .join-form > p { color: #fff; }
-  .join-form > div > button:hover { background: rgb(255 255 255 / .15); }
-  .join-form > .grid-cols-2 { color: var(--color-foreground); }
-  .join-form > .grid-cols-2 > button { color: var(--color-muted-foreground); }
-  .join-form > .grid-cols-2 > button[aria-pressed='true'] { color: var(--color-foreground); }
-  .join-form [data-slot='card'] { padding: 1.5rem; box-shadow: 0 40px 80px -30px rgb(0 0 0 / .7); }
-  .join-form input { height: 3.5rem; font-size: 1.125rem; }
-  .join-form input[name='invite'], .join-form input[name='code'] { text-align: center; font-size: 1.5rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
-  .join-form button[type='submit'] { height: 3.5rem; font-size: 1.0625rem; font-weight: 600; background: var(--color-accent); }
-  .join-form button[type='submit']:hover { background: color-mix(in srgb, var(--color-accent) 88%, #000); }
-
-  @media (min-width: 861px) {
-    .join-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); align-items: center; gap: 4rem; }
-  }
+/* The form sits flat on the page, without a card around it. */
+.join-page .join-form {
+  [data-slot='card'] { padding: 0; border-radius: 0; box-shadow: none; --tw-ring-shadow: 0 0 #0000; overflow: visible; }
+  [data-slot='card'] > * { padding-inline: 0; }
+  input { height: 3rem; }
+  input[name='invite'], input[name='code'] { font-size: 1.125rem; font-weight: 600; letter-spacing: .15em; text-transform: uppercase; }
+  /* The orange of the home page's "join" button. */
+  button[type='submit'] { height: 3rem; background: var(--color-accent); }
+  button[type='submit']:hover { background: color-mix(in srgb, var(--color-accent) 88%, #000); }
 }

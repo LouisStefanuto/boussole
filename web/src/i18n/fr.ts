@@ -53,7 +53,10 @@ export const fr: Messages = {
     liveShot: 'Le suivi en direct des équipes sur l’écran de l’organisateur',
   },
   register: {
-    title: 'Rejoignez la course',
+    title: 'Rejoindre une course',
+    organiserTitle: 'Vous êtes organisateur ?',
+    organiserText: 'Connectez-vous pour créer votre course et suivre les équipes.',
+    organiserAction: 'Créer ma course',
     lead: 'Votre code vous est donné par la personne qui organise la course.',
     activeRace: 'Course active',
     joinAnother: 'Rejoindre une autre course',
