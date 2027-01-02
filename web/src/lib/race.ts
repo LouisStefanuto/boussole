@@ -1,4 +1,4 @@
-import type { Control, LocalPunch } from './types';
+import type { Control, LocalError, LocalPunch, PunchError } from './types';
 
 export async function hashCode(controlId: string, code: string): Promise<string> {
   const data = new TextEncoder().encode(`${controlId}:${code}`);
@@ -43,6 +43,18 @@ export async function tryPunch(
     if ((await hashCode(c.id, code)) === c.code_hash) return { ok: false, reason: 'other' };
   }
   return { ok: false, reason: 'wrong' };
+}
+
+/** The penalty of a race downloaded before races had one. */
+export const DEFAULT_PENALTY_S = 30;
+
+export const penaltyMs = (errors: number, penaltyS = DEFAULT_PENALTY_S) => errors * penaltyS * 1000;
+
+/** As `mergePunches`: the server wins, the errors not sent yet are kept. */
+export function mergeErrors(local: LocalError[], remote: PunchError[]): LocalError[] {
+  const byId = new Map(local.filter((e) => !e.synced).map((e) => [e.id, e]));
+  for (const e of remote) byId.set(e.id, { ...e, synced: true });
+  return [...byId.values()].sort((a, b) => a.entered_at.localeCompare(b.entered_at));
 }
 
 export interface Timing {

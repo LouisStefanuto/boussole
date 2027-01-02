@@ -42,6 +42,9 @@ each team's position.
 To give up, a team holds the *Quit* button at the top of the map, then
 confirms. This cannot be undone from the app; the *Live* tab shows it.
 
+Once a team has started, each wrong code adds 30 seconds to its time. The *Live*
+tab lists them, and an organiser can delete one.
+
 > [!TIP]
 > A free Supabase project is paused after a week without activity: wake it up
 > the day before the race.

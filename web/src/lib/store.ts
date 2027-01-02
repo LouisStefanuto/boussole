@@ -1,5 +1,5 @@
 import { openDB } from 'idb';
-import type { Bundle, LocalPunch, Position } from './types';
+import type { Bundle, LocalError, LocalPunch, Position } from './types';
 
 export interface StoredRace {
   bundle: Bundle;
@@ -7,6 +7,7 @@ export interface StoredRace {
   punches: LocalPunch[];
   /** The team gave up and the server does not know it yet. */
   abandonPending?: boolean;
+  errors?: LocalError[]; // absent from races stored by earlier versions
 }
 
 const db = openDB('boussole', 1, {

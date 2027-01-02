@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Hint, Loading, Message, Page, Panel } from '../components/layout';
 import { useGpsPermission } from '../lib/device';
 import { downloadRace, refresh, sync } from '../lib/player';
-import { timing, tryPunch } from '../lib/race';
+import { timing, tryPunch, nextControl } from '../lib/race';
 import { forgetRace, loadRace, updateRace, type StoredRace } from '../lib/store';
 import { CodeForm, RaceScreen } from './RaceScreen';
 import { Results } from './Results';
@@ -81,9 +81,22 @@ export function TeamScreen({ teamId, switcher }: { teamId: string; switcher: Rea
             ? r
             : { ...r, punches: [...r.punches, result.punch] },
         );
-        await reload();
-        void synchronise();
+      } else if (result.reason !== 'done' && timing(current.bundle.controls, current.punches).startedAt !== null) {
+        // Only once the clock is running does a wrong code cost time.
+        const error = {
+          id: crypto.randomUUID(),
+          team_id: teamId,
+          control_id: nextControl(current.bundle.controls, current.punches)!.id,
+          code_entered: code,
+          entered_at: new Date().toISOString(),
+          synced: false,
+        };
+        await updateRace(teamId, (r) => ({ ...r, errors: [...(r.errors ?? []), error] }));
+      } else {
+        return result;
       }
+      await reload();
+      void synchronise();
       return result;
     },
     [teamId, reload, synchronise],

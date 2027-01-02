@@ -1,4 +1,4 @@
-import type { LocalPunch, Position, Punch } from './types';
+import type { LocalError, LocalPunch, Position, Punch, PunchError } from './types';
 
 export interface Abandon {
   team_id: string;
@@ -7,6 +7,8 @@ export interface Abandon {
 
 export interface SyncStore {
   punches(): Promise<LocalPunch[]>;
+  errors(): Promise<LocalError[]>;
+  /** Ids of punches or errors. */
   markSynced(ids: string[]): Promise<void>;
   abandons(): Promise<Abandon[]>;
   markAbandonSent(teamId: string): Promise<void>;
@@ -17,6 +19,7 @@ export interface SyncStore {
 export interface Remote {
   /** These uploads must be idempotent. */
   sendPunches(punches: Punch[]): Promise<void>;
+  sendErrors(errors: PunchError[]): Promise<void>;
   sendPositions(positions: Position[]): Promise<void>;
   sendAbandon(abandon: Abandon): Promise<void>;
 }
@@ -34,6 +37,15 @@ export async function flush(store: SyncStore, remote: Remote): Promise<number> {
     try {
       await remote.sendPunches([punch]);
       await store.markSynced([punch.id]);
+    } catch {
+      errors++;
+    }
+  }
+  for (const { synced, ...error } of await store.errors()) {
+    if (synced) continue;
+    try {
+      await remote.sendErrors([error]);
+      await store.markSynced([error.id]);
     } catch {
       errors++;
     }

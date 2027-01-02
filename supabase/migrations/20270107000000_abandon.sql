@@ -20,24 +20,28 @@ grant execute on function abandon_team(uuid, timestamptz) to authenticated;
 drop function leaderboard(uuid);
 
 create function leaderboard(p_event uuid)
-returns table (team_id uuid, team_name text, punched int, total int, duration_s double precision, abandoned boolean)
+returns table (team_id uuid, team_name text, punched int, total int, duration_s double precision, errors int, abandoned boolean)
 language sql stable security definer set search_path = public as $$
   select t.id, t.name,
          count(p.id)::int,
          (select count(*)::int from course_controls cc where cc.course_id = t.course_id),
          extract(epoch from
            max(p.punched_at) filter (where c.kind = 'finish')
-           - min(p.punched_at) filter (where c.kind = 'start'))::double precision,
+           - min(p.punched_at) filter (where c.kind = 'start'))::double precision
+           + x.errors * e.penalty_s,
+         x.errors,
          t.abandoned_at is not null and count(*) filter (where c.kind = 'finish') = 0
     from teams t
+    join events e on e.id = t.event_id
+    cross join lateral (select count(*)::int as errors from punch_errors pe where pe.team_id = t.id) x
     left join punches p on p.team_id = t.id
     left join controls c on c.id = p.control_id
    where t.event_id = p_event
      and (is_admin() or exists (
-           select 1 from events e join my_team() m on m.event_id = e.id
-            where e.id = p_event and e.status = 'finished'))
-   group by t.id
-   order by 6, 5 asc nulls last, 3 desc, 2
+           select 1 from events ev join my_team() m on m.event_id = ev.id
+            where ev.id = p_event and ev.status = 'finished'))
+   group by t.id, e.penalty_s, x.errors
+   order by 7, 5 asc nulls last, 3 desc, 2
 $$;
 
 revoke execute on function leaderboard(uuid) from public, anon;

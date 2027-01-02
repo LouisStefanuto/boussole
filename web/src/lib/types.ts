@@ -7,6 +7,7 @@ export interface RaceEvent {
   invite_code: string;
   status: Status;
   contact: string; // organiser's phone number
+  penalty_s: number; // added to the time for each wrong code
 }
 
 export interface Georef {
@@ -63,6 +64,19 @@ export interface Punch {
   punched_at: string;
 }
 
+/** A wrong code entered during the race. */
+export interface PunchError {
+  id: string;
+  team_id: string;
+  control_id: string; // the one expected
+  code_entered: string;
+  entered_at: string;
+}
+
+export interface LocalError extends PunchError {
+  synced: boolean;
+}
+
 export interface Position {
   team_id: string;
   recorded_at: string;
@@ -92,6 +106,7 @@ export interface LeaderboardRow {
   team_name: string;
   punched: number;
   total: number;
-  duration_s: number | null;
+  duration_s: number | null; // penalties included
+  errors: number;
   abandoned: boolean;
 }

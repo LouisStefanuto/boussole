@@ -8,7 +8,7 @@ import { CourseOverlay, Definitions } from '../components/CourseOverlay';
 import { Field, Message } from '../components/layout';
 import { MapView, useObjectUrl } from '../components/MapView';
 import { useTracking, useWakeLock } from '../lib/device';
-import { formatDuration, nextControl, timing, type PunchResult } from '../lib/race';
+import { DEFAULT_PENALTY_S, formatDuration, nextControl, penaltyMs, timing, type PunchResult } from '../lib/race';
 import type { StoredRace } from '../lib/store';
 
 const HOLD_MS = 1200;
@@ -22,20 +22,27 @@ export function useNow(): number {
   return now;
 }
 
-export function CodeForm({ punch, label, action }: {
+export function CodeForm({ punch, label, action, penaltyS }: {
   punch: (code: string) => Promise<PunchResult>;
   label: string;
   action: string;
+  /** Said with the error, when a wrong code costs time. */
+  penaltyS?: number;
 }) {
   const [code, setCode] = useState('');
   const [feedback, setFeedback] = useState<PunchResult | null>(null);
+  const input = useRef<HTMLInputElement>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const result = await punch(code);
+    // Emptied either way, ready for the next code.
+    setCode('');
     if (result.ok) {
-      setCode('');
       navigator.vibrate?.(200);
+    } else {
+      navigator.vibrate?.([80, 60, 80]);
+      input.current?.focus();
     }
     setFeedback(result);
   };
@@ -43,12 +50,12 @@ export function CodeForm({ punch, label, action }: {
   return (
     <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
       <Field label={label}>
-        <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
+        <Input ref={input} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
           inputMode="numeric" pattern="[0-9]{4}" required autoComplete="off" placeholder="0000"
           className="h-14 text-center text-2xl font-semibold tracking-[0.4em] tabular-nums placeholder:text-muted-foreground/40" />
       </Field>
       <Button type="submit" variant="accent" size="lg" disabled={code.length !== 4}>{action}</Button>
-      {feedback && !feedback.ok && <Message className="col-span-full">{t.race.errors[feedback.reason]}</Message>}
+      {feedback && !feedback.ok && <Message className="col-span-full">{t.race.errors[feedback.reason]}{penaltyS && feedback.reason !== 'done' ? ` ${t.race.penalty(penaltyS)}` : ''}</Message>}
       {/* Shown by the control turning green; said aloud to screen readers. */}
       <span role="status" className="sr-only">{feedback?.ok && t.race.validated(feedback.control.number)}</span>
     </form>
@@ -79,6 +86,8 @@ export function RaceScreen({ race, punch, abandon }: {
     current.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
   }, [next.id]);
   const time = formatDuration(now - startedAt!);
+  const penaltyS = bundle.event.penalty_s ?? DEFAULT_PENALTY_S;
+  const errors = race.errors?.length ?? 0;
 
   const punchAndShow = async (code: string) => {
     const result = await punch(code);
@@ -89,7 +98,14 @@ export function RaceScreen({ race, punch, abandon }: {
   return (
     <main className="fixed inset-0 flex flex-col bg-card pt-[env(safe-area-inset-top)]">
       <header className="flex items-center justify-between gap-2 px-3 py-2 min-[360px]:px-4">
-        <strong className="text-3xl min-[360px]:text-4xl font-bold tracking-tight tabular-nums" data-testid="chrono">{time}</strong>
+        <div className="leading-none">
+          <strong className="text-3xl min-[360px]:text-4xl font-bold tracking-tight tabular-nums" data-testid="chrono">{time}</strong>
+          {errors > 0 && (
+            <p className="text-xs font-semibold text-destructive tabular-nums" data-testid="penalty">
+              {t.race.penaltyTotal(formatDuration(penaltyMs(errors, penaltyS)))}
+            </p>
+          )}
+        </div>
         <p className="grid text-center leading-tight whitespace-nowrap">
           <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.race.next}</span>
           <span className="text-xl font-bold text-accent" data-testid="next">
@@ -126,7 +142,7 @@ export function RaceScreen({ race, punch, abandon }: {
             <Button type="button" variant="outline" size="sm" onClick={() => setChallenge('')}>OK</Button>
           </div>
         )}
-        <CodeForm punch={punchAndShow} label={t.race.codeOf(next.number)} action={t.race.validate} />
+        <CodeForm punch={punchAndShow} label={t.race.codeOf(next.number)} action={t.race.validate} penaltyS={penaltyS} />
         {gps === 'denied' && <p className="flex items-center gap-2 text-sm font-semibold text-destructive"><MapPinOff aria-hidden className="size-4" /> {t.race.gpsDenied}</p>}
         {!awake && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Sun aria-hidden className="size-3.5" /> {t.race.keepScreenOn}</p>}
         {/* The link sits on the title row, so that the open table keeps the full width. */}
