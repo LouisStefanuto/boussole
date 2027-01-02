@@ -9,6 +9,7 @@ export const en = {
     language: 'Language',
     home: 'Home page',
     cancel: 'Cancel',
+    back: 'Back',
     save: 'Save',
     delete: 'Delete',
     ago: (time: string) => `${time} ago`,

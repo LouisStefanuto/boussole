@@ -8,6 +8,7 @@ export const fr: Messages = {
     language: 'Langue',
     home: 'Accueil',
     cancel: 'Annuler',
+    back: 'Retour',
     save: 'Enregistrer',
     delete: 'Supprimer',
     ago: (time) => `il y a ${time}`,
