@@ -39,6 +39,9 @@ One phone per team. Before the start, while it still has network:
 During the race, keep the app open and bring a spare battery. The organiser sees
 each team's position.
 
+To give up, a team holds the *Quit* button at the top of the map, then
+confirms. This cannot be undone from the app; the *Live* tab shows it.
+
 > [!TIP]
 > A free Supabase project is paused after a week without activity: wake it up
 > the day before the race.
