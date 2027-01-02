@@ -1,10 +1,10 @@
 import { t } from '../i18n';
 import { ChevronRight } from 'lucide-react';
-import { Input } from '@/components/ui/input';
-import { Field, Panel } from '../components/layout';
+import { Panel } from '../components/layout';
 import { check, db } from './api';
 import type { TabProps } from './EventPage';
 import { InviteLink } from './InviteLink';
+import { PhonesForm } from './PhonesForm';
 import { StatusSteps } from './StatusSteps';
 
 /** The race itself: its status, what has been prepared and how to join it. */
@@ -41,9 +41,7 @@ export function OverviewTab({ data, run }: TabProps) {
         </Panel>
         <Panel>
           <h2 className="text-base">{t.overviewTab.details}</h2>
-          <Field label={t.admin.phone}>
-            <Input type="tel" defaultValue={event.contact} onBlur={(e) => e.target.value !== event.contact && update({ contact: e.target.value })} />
-          </Field>
+          <PhonesForm key={event.id} contact={event.contact} save={(contact) => update({ contact })} />
         </Panel>
       </div>
     </div>

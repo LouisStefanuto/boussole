@@ -49,7 +49,7 @@ export function EventPage({ eventId, tab }: { eventId: string; tab?: string }) {
         </>
       }
     >
-      <h1 className="break-words print:hidden">{key === 'overview' ? data.event.name : t.admin.tabs[key]}</h1>
+      <h1 className="break-words print:hidden">{t.admin.tabs[key]}</h1>
       {error && <Message className="print:hidden">{error}</Message>}
       <Tab data={data} run={run} reload={reload} />
     </AdminShell>

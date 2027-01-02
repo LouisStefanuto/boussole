@@ -74,6 +74,10 @@ export function timing(
   return { startedAt: at('start'), finishedAt: at('finish') };
 }
 
+/** The phone numbers typed in one text, separated by commas. */
+export const phoneNumbers = (contact: string): string[] =>
+  contact.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean);
+
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(total / 3600);
