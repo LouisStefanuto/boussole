@@ -133,13 +133,34 @@ export function MapView({ src, width, height, children, onPick, focus }: Props) 
   );
 }
 
-export function useObjectUrl(blob: Blob | undefined): string {
+/**
+ * Address of an image held as a Blob. `id` says which image it is: a race read
+ * again from the phone's storage brings a new Blob for the same map, which must
+ * not get a new address, as the view would be reloaded and reframed. The URL
+ * points to a copy in memory: on iPhone, a Blob backed by the storage can become
+ * unreadable once the race is saved again, which leaves the map blank.
+ */
+export function useObjectUrl(blob: Blob | undefined, id: unknown = blob): string {
   const [url, setUrl] = useState('');
+  const latest = useRef(blob);
+  latest.current = blob;
   useEffect(() => {
-    if (!blob) return;
-    const next = URL.createObjectURL(blob);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [blob]);
+    const source = latest.current;
+    if (!source) return;
+    let next = '';
+    let cancelled = false;
+    void source.arrayBuffer().then(
+      (bytes) => new Blob([bytes], { type: source.type }),
+      () => source,
+    ).then((copy) => {
+      if (cancelled) return;
+      next = URL.createObjectURL(copy);
+      setUrl(next);
+    });
+    return () => {
+      cancelled = true;
+      if (next) URL.revokeObjectURL(next);
+    };
+  }, [id]);
   return url;
 }
