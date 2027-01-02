@@ -1,7 +1,6 @@
 // The registration screens, as plain as signing in to an account: one column,
 // with the way in for organisers underneath, beside a photo of a control.
 import type { ReactNode } from 'react';
-import { LanguagePicker } from '../components/LanguagePicker';
 import { t } from '../i18n';
 import logo from '../landing/logo.svg';
 import photo from '../landing/photos/control.webp';
@@ -16,8 +15,7 @@ export function JoinLayout({ children }: { children: ReactNode }) {
         alt=""
         className="h-40 w-full bg-secondary object-cover object-[50%_60%] lg:sticky lg:top-0 lg:order-last lg:m-3 lg:h-[calc(100dvh-1.5rem)] lg:w-[calc(100%-1.5rem)] lg:rounded-2xl"
       />
-      <div className="flex flex-col px-6 pt-3 pb-8">
-        <LanguagePicker className="self-end" />
+      <div className="flex flex-col px-6 pt-6 pb-8">
         {/* `my-auto` centres the column, and lets it scroll when it is taller than the screen. */}
         <main className="join-form mx-auto my-auto grid w-full max-w-sm content-start gap-4 py-6">
           <a href="#" title={t.common.home} className="justify-self-center">

@@ -111,9 +111,9 @@ test('the home page at the root leads to the registration', async ({ page }) => 
 });
 
 test('French by default, and the chosen language is remembered', async ({ page }) => {
-  await page.goto('/#/play');
-  await expect(page.getByLabel('Code de la course')).toBeVisible();
+  await page.goto('/');
   await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('link', { name: 'Join a race' }).click();
   await expect(page.getByLabel('Race code')).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Race code')).toBeVisible();

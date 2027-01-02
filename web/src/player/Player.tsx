@@ -1,4 +1,3 @@
-import { LanguagePicker } from '../components/LanguagePicker';
 import { t } from '../i18n';
 import { cn } from 'cn';
 import { Plus } from 'lucide-react';
@@ -83,7 +82,6 @@ export function Player({ hash }: { hash: string }) {
           <Button type="button" variant="ghost" size="sm" className="-ml-3 justify-self-start" onClick={() => setAdding(true)}>
             <Plus aria-hidden /> {t.register.joinAnother}
           </Button>
-          <LanguagePicker className="justify-self-end" />
         </div>
       }
     />

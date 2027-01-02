@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { LanguagePicker } from '../components/LanguagePicker';
 import { TopBar } from '../components/layout';
 import { language, t } from '../i18n';
 import { ACTIVE } from '../player/Player';
@@ -42,6 +43,7 @@ export default function Landing() {
     <div className="landing">
       <TopBar>
         <a href="#/admin">{text.organiser}</a>
+        <LanguagePicker />
       </TopBar>
 
       <main>
