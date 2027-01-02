@@ -158,7 +158,7 @@ function Checklist({ downloaded, busy, download, children }: {
         {ready ? t.team.ready : t.team.preparation}
       </h2>
       <ul className="grid gap-2">
-        <Check ok={downloaded}>
+        <Check ok={downloaded && offline}>
           {t.team.mapOnPhone}
           <Button type="button" size="sm" variant={downloaded ? 'ghost' : 'default'} className="ml-auto"
             onClick={download} disabled={busy} aria-label={downloaded ? t.team.refresh : undefined}>
@@ -166,7 +166,6 @@ function Checklist({ downloaded, busy, download, children }: {
             {busy ? t.team.downloading : downloaded ? t.team.update : t.team.get}
           </Button>
         </Check>
-        <Check ok={offline}>{t.team.usableOffline}</Check>
         <Check ok={gps === 'ok'}>
           {t.team.gpsAllowed}
           {gps !== 'ok' && (
@@ -176,7 +175,6 @@ function Checklist({ downloaded, busy, download, children }: {
             </Button>
           )}
         </Check>
-        <Check ok={'wakeLock' in navigator}>{t.team.screenOn}</Check>
       </ul>
       {gps === 'denied' && <Message>{t.team.gpsDenied}</Message>}
       {gps === 'failed' && <Message>{t.team.gpsFailed}</Message>}
