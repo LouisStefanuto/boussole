@@ -6,10 +6,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Field, Hint, Loading, Message, Page, Panel, TopBar } from '../components/layout';
+import { Field, Hint, Loading, Message, Panel } from '../components/layout';
 import { createTeam, findRace, joinTeam, myTeams } from '../lib/player';
 import { allRaces } from '../lib/store';
 import type { Team } from '../lib/types';
+import { JoinLayout } from './JoinLayout';
 import { TeamScreen } from './TeamScreen';
 
 export const ACTIVE = 'boussole-active-team';
@@ -134,9 +135,7 @@ function Register({ invite, onDone, onCancel }: {
   };
 
   return (
-    <>
-      <TopBar />
-      <Page>
+    <JoinLayout>
         {race && (
           <>
             <div className="flex items-center justify-between gap-3">
@@ -175,7 +174,6 @@ function Register({ invite, onDone, onCancel }: {
             {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>{t.common.cancel}</Button>}
           </form>
         </Panel>
-      </Page>
-    </>
+    </JoinLayout>
   );
 }

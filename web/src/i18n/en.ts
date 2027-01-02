@@ -53,6 +53,8 @@ export const en = {
     liveShot: 'Live tracking of the teams on the organiser’s screen',
   },
   register: {
+    title: 'Join the race',
+    lead: 'You get your code from whoever organises the race.',
     activeRace: 'Active race',
     joinAnother: 'Join another race',
     offline: 'You need a network connection to register.',
